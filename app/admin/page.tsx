@@ -163,6 +163,8 @@ export default function AdminDashboard() {
   const [mailBody, setMailBody] = useState("");
   const [mailScheduledTime, setMailScheduledTime] = useState("");
   const [sendingMail, setSendingMail] = useState(false);
+  const [mailCopyToMe, setMailCopyToMe] = useState(true); // 控えを自分にも送る（初めから印）
+  const [sendingTestMail, setSendingTestMail] = useState(false);
   const [mailQueueList, setMailQueueList] = useState<any[]>([]);
   const [previewMailQueue, setPreviewMailQueue] = useState<any>(null);
   const [eventMailHistory, setEventMailHistory] = useState<any[]>([]); // このイベントの配信履歴
@@ -739,18 +741,42 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
     }
   };
 
+  // 送信先（個別・選択・全員・受付済みのみ）。送信とテスト送信の両方で使う
+  const pickMailTargets = (): ReservationData[] => {
+    if (mailTargetType === 'individual' && targetParticipant) return [targetParticipant];
+    // ▼ チェックされた人だけを抽出
+    if (mailTargetType === 'selected') return participants.filter(p => selectedParticipantIds.includes(p.id));
+    return mailTargetType === 'all' ? participants : participants.filter(p => p.checkedIn);
+  };
+
+  // 自分にテスト送信：ログインしている本人へ1通だけ（宛名は1人目の方。参加者には送らない・履歴にも残らない）
+  const sendTestMail = async () => {
+    if (!currentEventForList) return;
+    if (!mailSubject || !mailBody) { alert("件名と本文を入力してください。"); return; }
+    const sample = pickMailTargets()[0];
+    setSendingTestMail(true);
+    try {
+      const res = await fetch('/api/send-thankyou', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
+        body: JSON.stringify({
+          test: true,
+          eventId: currentEventForList.id,
+          subject: mailSubject,
+          body: mailBody,
+          recipients: sample ? [{ name: sample.name, email: sample.email, id: sample.id }] : [],
+        }),
+      });
+      const r = await res.json().catch(() => ({} as any));
+      if (res.ok) alert(`${r.to} にテストメールを送りました。${r.sampleName ? `宛名は「${r.sampleName} 様」で入れています。` : ''}受信トレイを確かめてください。`);
+      else alert(r.error || "テスト送信できませんでした。");
+    } catch (e) { alert("通信エラーが発生しました"); } finally { setSendingTestMail(false); }
+  };
+
   const sendMail = async () => {
     if (!currentEventForList) return;
-    
-    let targets: ReservationData[] = [];
-    if (mailTargetType === 'individual' && targetParticipant) {
-       targets = [targetParticipant];
-    } else if (mailTargetType === 'selected') {
-       // ▼ チェックされた人だけを抽出
-       targets = participants.filter(p => selectedParticipantIds.includes(p.id));
-    } else {
-       targets = mailTargetType === 'all' ? participants : participants.filter(p => p.checkedIn);
-    }
+
+    const targets = pickMailTargets();
 
     if (targets.length === 0) { alert("送信対象がいません。"); return; }
     if (!mailSubject || !mailBody) { alert("件名と本文を入力してください。"); return; }
@@ -759,9 +785,10 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
        ? `${targetParticipant?.name} 様` 
        : (mailTargetType === 'selected' ? `【選択した${targets.length}名】` : (mailTargetType === 'all' ? "【全員】" : "【受付済（参加者）のみ】"));
 
+    const copyLine = mailCopyToMe ? `\n控え: ${user?.email || '自分'} にも1通` : '';
     const confirmMsg = mailScheduledTime
-      ? `【予約配信の確認】\n宛先: ${targetName}\n件数: ${targets.length} 名\n配信日時: ${new Date(mailScheduledTime).toLocaleString('ja-JP')}\n\n予約しますか？`
-      : `【最終確認】\n宛先: ${targetName}\n件数: ${targets.length} 名\n\nお一人ずつ宛名（〇〇様）を入れて送信します。\n送信には少し時間がかかりますが、そのままお待ちください。\n\n本当によろしいですか？`;
+      ? `【予約配信の確認】\n宛先: ${targetName}\n件数: ${targets.length} 名${copyLine}\n配信日時: ${new Date(mailScheduledTime).toLocaleString('ja-JP')}\n\n予約しますか？`
+      : `【最終確認】\n宛先: ${targetName}\n件数: ${targets.length} 名${copyLine}\n\nお一人ずつ宛名（〇〇様）を入れて送信します。\n送信には少し時間がかかりますが、そのままお待ちください。\n\n本当によろしいですか？`;
 
     if (!confirm(confirmMsg)) return;
 
@@ -784,15 +811,19 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         contactEmail: currentEventForList.contactEmail || "",
         contactPhone: currentEventForList.contactPhone || "",
         scheduledAt: mailScheduledTime ? new Date(mailScheduledTime).toISOString() : undefined,
+        copyToMe: mailCopyToMe, // 控えの送り先はサーバーがログインした本人に決める
         }),
       });
       const r = await res.json().catch(() => ({} as any));
       if (res.ok) {
-        alert(mailScheduledTime
+        const copyMsg = !mailCopyToMe ? ''
+          : mailScheduledTime ? (r.copyTo ? `\n控えは同じ時刻に ${r.copyTo} へ届きます。` : '')
+          : r.copyTo ? `\n控えを ${r.copyTo} に送りました。` : '\n控えは送れませんでした。';
+        alert((mailScheduledTime
           ? `${new Date(mailScheduledTime).toLocaleString('ja-JP')} に ${targets.length}名への配信を予約しました。`
           : r.errorCount
             ? `送信しました：${r.successCount}名（${r.errorCount}名には送れませんでした）。届いたかは「配信履歴」の詳細で見られます。`
-            : `送信しました：${r.successCount ?? targets.length}名。届いたかは「配信履歴」の詳細で見られます。`);
+            : `送信しました：${r.successCount ?? targets.length}名。届いたかは「配信履歴」の詳細で見られます。`) + copyMsg);
         setIsMailModalOpen(false);
         setMailScheduledTime("");
       } else { alert(r.error || "送信中にエラーが発生しました。"); }
@@ -2325,8 +2356,8 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                <button onClick={()=>setIsMailModalOpen(false)}><X/></button>
              </div>
 
-             <div className="flex gap-2 mb-6 overflow-x-auto pb-2 shrink-0">
-               <span className="text-xs text-slate-500 py-1.5">テンプレート:</span>
+             <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 shrink-0">
+               <span className="text-xs text-slate-500 py-1.5 shrink-0 whitespace-nowrap">テンプレート:</span>
                <button onClick={()=>applyTemplate('thankyou')} className="whitespace-nowrap px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">御礼 (受付済)</button>
                <button onClick={()=>applyTemplate('remind')} className="whitespace-nowrap px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">リマインド (全員)</button>
                <button onClick={()=>applyTemplate('ticket')} className="whitespace-nowrap px-3 py-1.5 rounded-lg border border-slate-700 text-xs text-orange-400 border-orange-500/50 hover:bg-slate-800 hover:text-orange-300 transition-colors">🎟️ チケット (QR)</button>
@@ -2448,15 +2479,24 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                )}
              </div>
 
-             <div className="flex justify-between items-center mt-6 pt-4 border-t border-slate-800">
-               <div className="text-xs text-slate-500 space-y-1">
+             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 mt-6 pt-4 border-t border-slate-800">
+               <div className="text-xs text-slate-500 space-y-1 min-w-0">
                  <div>送信対象: <span className="text-white font-bold text-base">{targetCount}</span> 名</div>
                  {/* 返信先：イベントの問い合わせ先 → 送る人（サーバーの決め方と同じ） */}
                  <div>返信先: <span className="text-slate-300">{currentEventForList?.contactEmail || user?.email || ''}</span></div>
+                 {/* 控え：参加者へ送るとき、同じメールを送る人にも1通（予約なら予約の時刻に）。申込しなくても届く */}
+                 <label className="flex items-start gap-2 pt-1 cursor-pointer text-slate-300">
+                   <input type="checkbox" checked={mailCopyToMe} onChange={e=>setMailCopyToMe(e.target.checked)} className="accent-indigo-500 w-4 h-4 shrink-0 mt-px"/>
+                   <span className="min-w-0">控えを自分にも送る<span className="block text-slate-500 [overflow-wrap:anywhere]">{user?.email || ''}</span></span>
+                 </label>
                </div>
-               <div className="flex gap-3">
+               {/* スマホ：テスト送信を上の段に、キャンセルと送信を下の段に */}
+               <div className="grid grid-cols-2 sm:flex gap-3 shrink-0">
                  <button onClick={()=>{setIsMailModalOpen(false); setMailScheduledTime("");}} className="px-5 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 font-bold text-sm">キャンセル</button>
-                 <button onClick={sendMail} disabled={sendingMail || targetCount===0} className={`px-8 py-2.5 rounded-xl text-white font-bold hover:shadow-lg transition-all flex items-center gap-2 text-sm disabled:opacity-50 ${mailScheduledTime ? 'bg-gradient-to-r from-emerald-600 to-teal-600' : 'bg-gradient-to-r from-blue-600 to-indigo-600'}`}>
+                 <button onClick={sendTestMail} disabled={sendingTestMail || sendingMail} className="order-first sm:order-none col-span-2 px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50">
+                   {sendingTestMail?<div className="animate-spin h-4 w-4 border-2 border-slate-300 border-t-transparent rounded-full"/>:<Mail size={16}/>}自分にテスト送信
+                 </button>
+                 <button onClick={sendMail} disabled={sendingMail || targetCount===0} className={`px-8 py-2.5 rounded-xl text-white font-bold hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50 ${mailScheduledTime ? 'bg-gradient-to-r from-emerald-600 to-teal-600' : 'bg-gradient-to-r from-blue-600 to-indigo-600'}`}>
                    {sendingMail?<div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"/>:<Send size={16}/>}{mailScheduledTime ? '予約する' : '送信する'}
                  </button>
                </div>

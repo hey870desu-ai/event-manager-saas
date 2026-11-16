@@ -4,6 +4,7 @@ import { sendEmail } from '@/lib/mailer';
 import { verifyCaller, assertTenant, authErrorResponse } from '@/lib/admin-auth';
 import { buildDeliveries, saveDeliveries, itemFromSend, itemFromError, type DeliveryItem } from '@/lib/mail-delivery';
 import { givenReplyTo, fallbackReplyTo, NO_REPLY_ADDRESS } from '@/lib/reply-to';
+import { COPY_PREFIX, TEST_PREFIX, withNote, copyNote, testNote } from '@/lib/event-mail-copy';
 
 // 申込者が入れた名前を HTML に入れるときの置き換え
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -30,6 +31,8 @@ export async function POST(request: Request) {
     const caller = await verifyCaller(request);
     const body = await request.json();
     const { subject, body: baseBody, scheduledAt, eventId } = body;
+    const test = body.test === true;          // 自分にテスト送信：ログインしている本人へ1通だけ（参加者には送らない・履歴にも残さない）
+    const copyToMe = body.copyToMe === true;  // 控えを自分にも送る：参加者へ送るとき、同じメールを本人へも1通
     if (typeof eventId !== 'string' || !eventId || eventId.includes('/')) {
       return NextResponse.json({ success: false, error: 'イベントが指定されていません' }, { status: 400 });
     }
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
       const email = String(rec.email || '').trim();
       if (email && !recipients.some(x => x.id === id)) recipients.push({ name: String(rec.name || ''), email, id });
     }
-    if (recipients.length === 0) return NextResponse.json({ success: false, error: '送る相手がいません' }, { status: 400 });
+    if (recipients.length === 0 && !test) return NextResponse.json({ success: false, error: '送る相手がいません' }, { status: 400 });
 
     const eventTitle = ev.title || '';
     const eventDate = ev.date || '';
@@ -90,23 +93,11 @@ export async function POST(request: Request) {
     // 返信先：イベントの問い合わせ先 → 送った人（ログインした本人）。info@event-manager.app は受け取れないので使わない
     const replyTo = givenReplyTo(contactEmail, caller.email) || await fallbackReplyTo(tenantId, eventId) || NO_REPLY_ADDRESS;
 
-    // 🅰️ 予約配信ロジック（返信先も予約のときに決めて残す）
-    if (scheduledAt) {
-      await adminDb.collection('mail_queue').add({
-        tenantId: tenantId || null, eventId: eventId || null,  // ★テナント分離用（配信履歴の絞り込みに必須）
-        recipients, subject, body: bodyWithSurvey, senderName: headerForEmail, tenantName: senderForInbox,
-        eventTitle: eventTitle || null, eventDate: eventDate || null, venueName: venueName || null,
-        replyTo,
-        scheduledAt: new Date(scheduledAt), status: 'pending', createdAt: new Date(),
-      });
-      return NextResponse.json({ success: true, message: 'Reservation saved', replyTo });
-    }
+    const from = `"${senderForInbox}" <info@event-manager.app>`;
 
-    // 🅱️ 即時配信ロジック
+    // 1人分の文面（宛名・QR・カレンダー）。参加者へ送るメールも、テスト送信と控えも、これで作る
     const calendarUrl = createGoogleCalendarUrl(`【${headerForEmail}】${eventTitle}`, eventDate || "", "13:00", venueName || "");
-    const items: DeliveryItem[] = [];
-
-    for (const recipient of recipients) {
+    const buildHtml = (recipient: { name: string; email: string; id: string }) => {
       let personalBody = bodyWithSurvey;
 
       // 1. 本文置換
@@ -185,11 +176,50 @@ export async function POST(request: Request) {
   </tr>
 </table>
 </body></html>`;
+      return htmlContent;
+    };
+
+    // 🧪 自分にテスト送信：いま1通だけ（予約の日時が入っていても）。宛名は1人目の方・参加者がいなければ「〇〇」
+    if (test) {
+      if (!caller.email) return NextResponse.json({ success: false, error: 'ログインしているメールアドレスが分かりません' }, { status: 400 });
+      const sample = recipients[0];
+      await sendEmail({
+        from,
+        to: caller.email,
+        subject: `${TEST_PREFIX}${subject}`,
+        replyTo,
+        html: withNote(buildHtml(sample || { name: '〇〇', email: caller.email, id: '' }), testNote(sample?.name || '')),
+      });
+      return NextResponse.json({ success: true, test: true, to: caller.email, sampleName: sample?.name || '' });
+    }
+
+    // 控えの送り先は、ログインして送った本人（画面から来たアドレスは使わない）
+    const copyTo: string | null = copyToMe && caller.email ? caller.email : null;
+
+    // 🅰️ 予約配信ロジック（返信先と控えの送り先も予約のときに決めて残す）
+    if (scheduledAt) {
+      await adminDb.collection('mail_queue').add({
+        tenantId: tenantId || null, eventId: eventId || null,  // ★テナント分離用（配信履歴の絞り込みに必須）
+        recipients, subject, body: bodyWithSurvey, senderName: headerForEmail, tenantName: senderForInbox,
+        eventTitle: eventTitle || null, eventDate: eventDate || null, venueName: venueName || null,
+        replyTo, copyTo,
+        scheduledAt: new Date(scheduledAt), status: 'pending', createdAt: new Date(),
+      });
+      return NextResponse.json({ success: true, message: 'Reservation saved', replyTo, copyTo });
+    }
+
+    // 🅱️ 即時配信ロジック
+    const items: DeliveryItem[] = [];
+    let firstHtml = '';
+
+    for (const recipient of recipients) {
+      const htmlContent = buildHtml(recipient);
+      if (!firstHtml) firstHtml = htmlContent;
 
       // 1通ずつ送った結果を残す（途中の1通が送れなくても、残りの人には送る）
       try {
         const sent = await sendEmail({
-          from: `"${senderForInbox}" <info@event-manager.app>`,
+          from,
           to: recipient.email,
           subject: subject,
           replyTo,
@@ -216,7 +246,7 @@ export async function POST(request: Request) {
         tenantId: tenantId || null, eventId: eventId || null,
         recipients, subject, body: bodyWithSurvey, senderName: headerForEmail, tenantName: senderForInbox,
         eventTitle: eventTitle || null, eventDate: eventDate || null, venueName: venueName || null,
-        replyTo, result: { success: successCount, failed: errorCount }, delivery: built.summary,
+        replyTo, copyTo, result: { success: successCount, failed: errorCount }, delivery: built.summary,
         status: 'sent', sentAt: new Date(), createdAt: new Date(),
       });
       await saveDeliveries(built);
@@ -228,24 +258,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, successCount, errorCount, error: 'メールを送れませんでした（だれにも届いていません）' }, { status: 502 });
     }
 
-    if (contactEmail) {
-      await sendEmail({
-        from: `"【絆太郎】申し込み通知" <info@event-manager.app>`,
-        to: contactEmail,
-        subject: `【新規申込】${eventTitle} に新しい参加者だぞい！`,
-        html: `
-          <div style="font-family: sans-serif; color: #333;">
-            <h2 style="color: #3b82f6;">新しいお申し込みが入りました</h2>
-            <p><strong>イベント名:</strong> ${eventTitle}</p>
-            <p><strong>参加者数:</strong> ${recipients.length} 名</p>
-            <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-            <p>管理画面で詳細を確認してください。</p>
-          </div>
-        `,
-      });
+    // 📨 控え：送った本人へ1通（1人目の方に送った文面の上に「控え」のしるし）。送れなくても参加者への送信は済んでいる
+    //    （前はここで、問い合わせ先へ「【新規申込】…新しい参加者だぞい！」を送っていた＝申込ではないのに申込の知らせ）
+    let copySent: string | null = null;
+    if (copyTo) {
+      try {
+        await sendEmail({
+          from,
+          to: copyTo,
+          subject: `${COPY_PREFIX}${subject}`,
+          replyTo,
+          html: withNote(firstHtml, copyNote({ sent: successCount, failed: errorCount, sampleName: recipients[0].name, at: new Date() })),
+        });
+        copySent = copyTo;
+      } catch (e) {
+        console.warn('控えを送れませんでした（参加者への送信は済んでいます）:', (e as any)?.message || e);
+      }
     }
 
-    return NextResponse.json({ success: true, successCount, errorCount, replyTo });
+    return NextResponse.json({ success: true, successCount, errorCount, replyTo, copyTo: copySent });
   } catch (error: any) {
     const denied = authErrorResponse(error);
     if (denied) return denied;

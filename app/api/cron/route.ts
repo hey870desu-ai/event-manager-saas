@@ -11,6 +11,7 @@ import { createWpPostXmlRpc } from '@/lib/wordpress-xmlrpc';
 import { verifyAdminRequest } from '@/lib/admin-auth';
 import { buildDeliveries, saveDeliveries, itemFromSend, itemFromError, itemsFromBatch, type DeliveryItem } from '@/lib/mail-delivery';
 import { givenReplyTo, fallbackReplyTo, NO_REPLY_ADDRESS } from '@/lib/reply-to';
+import { COPY_PREFIX, withNote, copyNote } from '@/lib/event-mail-copy';
 
 const BATCH_SIZE = 100;
 
@@ -61,7 +62,7 @@ async function processCron() {
       const data = queueDoc.data();
       // 返信先：予約のときに決めたもの → イベントの問い合わせ先 → 会社の連絡先・代表の管理者（info@ は受け取れないので使わない）
       const replyTo = givenReplyTo(data.replyTo) || await fallbackReplyTo(data.tenantId, data.eventId) || NO_REPLY_ADDRESS;
-      const { result, items } = await sendEventMail({ ...data, replyTo });
+      const { result, items, copySent } = await sendEventMail({ ...data, replyTo });
       // 1通ずつの記録（相手のサーバーに届いたかは /api/cron/mail-status が確かめる）
       const built = buildDeliveries({ tenantId: data.tenantId || null, source: 'mail_queue', sourceId: queueDoc.id, items, replyTo });
       await queueDoc.ref.update({
@@ -70,6 +71,7 @@ async function processCron() {
         result,
         replyTo,
         delivery: built.summary,
+        ...(copySent !== undefined ? { copySent } : {}),
       });
       await saveDeliveries(built).catch((e: any) => console.warn('配信の記録を書けませんでした:', e?.message || e));
       totalProcessed++;
@@ -655,7 +657,7 @@ async function sendBatch(data: any): Promise<{ result: { success: number; failed
 // 申込者が入れた名前を HTML に入れるときの置き換え
 const escName = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-async function sendEventMail(data: any): Promise<{ result: { success: number; failed: number }; items: DeliveryItem[] }> {
+async function sendEventMail(data: any): Promise<{ result: { success: number; failed: number }; items: DeliveryItem[]; copySent?: boolean }> {
   const { recipients, subject, body: baseBody, senderName, tenantName, eventTitle, eventDate, venueName, replyTo } = data;
   const displaySender = tenantName || senderName || "イベント事務局";
   const headerName = senderName || `${displaySender} 事務局`;
@@ -663,6 +665,7 @@ async function sendEventMail(data: any): Promise<{ result: { success: number; fa
   let successCount = 0;
   let errorCount = 0;
   const items: DeliveryItem[] = [];
+  let firstHtml = '';
 
   for (const recipient of recipients) {
     let personalBody = baseBody || '';
@@ -734,6 +737,7 @@ async function sendEventMail(data: any): Promise<{ result: { success: number; fa
   </tr>
 </table>
 </body></html>`;
+    if (!firstHtml) firstHtml = html;
 
     try {
       const sent = await sendEmail({
@@ -753,5 +757,23 @@ async function sendEventMail(data: any): Promise<{ result: { success: number; fa
   }
 
   console.log(`📊 イベントメール送信結果: 成功=${successCount}, 失敗=${errorCount}`);
-  return { result: { success: successCount, failed: errorCount }, items };
+
+  // 📨 控え：予約のときに「控えを自分にも送る」に印があれば、送った本人へ1通（1人目の方に送った文面に「控え」のしるし）
+  let copySent: boolean | undefined;
+  if (data.copyTo && successCount > 0) {
+    try {
+      await sendEmail({
+        from: `"${displaySender}" <info@event-manager.app>`,
+        to: data.copyTo,
+        subject: `${COPY_PREFIX}${subject}`,
+        replyTo: replyTo || "info@event-manager.app",
+        html: withNote(firstHtml, copyNote({ sent: successCount, failed: errorCount, sampleName: recipients[0]?.name || '', at: new Date() })),
+      });
+      copySent = true;
+    } catch (e) {
+      console.warn('控えを送れませんでした（参加者への送信は済んでいます）:', (e as any)?.message || e);
+      copySent = false;
+    }
+  }
+  return { result: { success: successCount, failed: errorCount }, items, copySent };
 }
