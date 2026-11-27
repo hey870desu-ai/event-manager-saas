@@ -1766,6 +1766,12 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30 w-fit">
               <Check size={10} strokeWidth={3} /> 決済済み
             </span>
+          ) : (p as any).status === 'payment_pending' ? (
+            // 申込のときにカードで払っていただくイベントで、まだ払われていない（コンビニの支払番号を出したまま・決済の画面を閉じた）
+            <span title={(p as any).paymentMethod === 'konbini' && (p as any).konbiniExpiresAt?.toDate ? `期限 ${(p as any).konbiniExpiresAt.toDate().toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : undefined}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 w-fit">
+              {(p as any).paymentMethod === 'konbini' ? 'コンビニ払い待ち' : 'お支払い待ち'}
+            </span>
           ) : isPayLinkEvent(currentEventForList) && (Number((p as any).price) || 0) > 0 ? (
             // 主催者の決済のリンク・振込で払っていただくイベント：届いたかは主催者が確かめて印を付ける
             (p as any).paymentStatus === 'paid' ? (

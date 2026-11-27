@@ -20,6 +20,7 @@ const IMG: Record<string, [number, number]> = {
   "mail-delivery": [1520, 1084],
   "card-setup": [956, 851], "card-ready": [956, 855], "editor-paycard": [1160, 400],
   "card-form-top": [600, 1173], "card-form-bottom": [600, 1076], "card-checkout": [1000, 806], "card-thanks": [600, 1074],
+  "konbini-checkout": [1000, 764], "konbini-voucher": [800, 669],
 };
 // "editor-tickets" は 2026-11-03 に撮り直した（払い方が3つになった）
 

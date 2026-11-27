@@ -81,6 +81,10 @@ export async function ensureExpressAccount(stripe: Stripe, tenantId: string, opt
 
 // 運営の Stripe でコンビニ決済が使えるか（審査が通って有効になったら、自動で選べるようにする）。10分覚えておく
 let konbiniCache: { at: number; active: boolean } | null = null;
+// コンビニ払いで受け付けられる金額（Stripe の決まり・円）
+export const KONBINI_MIN = 120;
+export const KONBINI_MAX = 300000;
+
 export async function platformKonbiniActive(stripe: Stripe) {
   if (konbiniCache && Date.now() - konbiniCache.at < 10 * 60 * 1000) return konbiniCache.active;
   let active = false;

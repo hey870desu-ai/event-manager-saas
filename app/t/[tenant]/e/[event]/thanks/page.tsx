@@ -88,7 +88,7 @@ function SuccessContent() {
                 <div className="bg-slate-800/50 p-4 rounded-xl text-left text-sm text-slate-300 mb-6 border border-slate-700">
                   <p className="mb-2">まだ参加確定していません。</p>
                   <ul className="list-disc pl-5 space-y-1">
-                    <li>選択したコンビニ・銀行でお支払いを完了させてください。</li>
+                    <li>選んだコンビニで、期限までにお支払いください（支払番号と期限は、メールでもお送りしています）。</li>
                     <li>入金確認後にQRコード（参加証）が発行されます。</li>
                   </ul>
                 </div>

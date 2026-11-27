@@ -11,7 +11,7 @@ import Stripe from 'stripe';
 import { adminDb } from '@/lib/firebase-admin';
 import { cardFeeFor } from '@/lib/plans';
 import { cardPayModeFor, LEGACY_DIRECT_TENANT } from '@/lib/card-pay';
-import { platformKonbiniActive, verifiedDestination } from '@/lib/stripe-express';
+import { platformKonbiniActive, verifiedDestination, KONBINI_MIN, KONBINI_MAX } from '@/lib/stripe-express';
 
 const domain = process.env.NEXT_PUBLIC_APP_URL || "https://www.event-manager.app";
 
@@ -61,7 +61,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'いまはカードでのお支払いを受け付けられません。主催者にお問い合わせください' }, { status: 400 });
     }
     const fee = destination ? cardFeeFor(amount) : 0;
-    const konbini = await platformKonbiniActive(stripe);
+    // コンビニ払いは 120円〜30万円だけ（Stripe の決まり）。外れる金額で入れると決済の画面が作れないため、カードだけにする
+    const konbini = amount >= KONBINI_MIN && amount <= KONBINI_MAX && await platformKonbiniActive(stripe);
     const suffix = asciiSuffix(tenantName);
 
     const session = await stripe.checkout.sessions.create({
