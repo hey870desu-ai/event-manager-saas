@@ -7,7 +7,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarPlus, ClipboardList, Mail, MousePointerClick, QrCode, Send, UserPlus } from "lucide-react";
+import { ArrowRight, CalendarPlus, ClipboardList, HelpCircle, Mail, MousePointerClick, QrCode, Send, UserPlus } from "lucide-react";
 import { Part, Phone, Phones, Screen, Steps } from "@/components/guide/GuideShots";
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const ORANGE = "#D97757";
 
 // 1つの機能：見出し・説明・開き方・写真
-function Feature({ id, title, path, children, media, side = false }: { id?: string; title: string; path?: string; children: ReactNode; media: ReactNode; side?: boolean }) {
+function Feature({ id, title, path, children, media, side = false }: { id?: string; title: string; path?: string; children: ReactNode; media?: ReactNode; side?: boolean }) {
   return (
     <div id={id} className={`scroll-mt-24 py-10 md:py-14 border-t border-slate-200 first:border-t-0 ${side ? "md:grid md:grid-cols-[minmax(0,1fr)_auto] md:gap-12 md:items-start" : ""}`}>
       <div className={side ? "" : "max-w-3xl"}>
@@ -32,7 +32,7 @@ function Feature({ id, title, path, children, media, side = false }: { id?: stri
           </p>
         )}
       </div>
-      <div className={side ? "mt-8 md:mt-0" : "mt-8"}>{media}</div>
+      {media && <div className={side ? "mt-8 md:mt-0" : "mt-8"}>{media}</div>}
     </div>
   );
 }
@@ -76,6 +76,7 @@ const FLOW = [
   { id: "after", step: "4", title: "終わったあと", text: "事後アンケートと、イベントのまとめ", icon: <ClipboardList size={20} /> },
   { id: "next", step: "5", title: "次のご案内", text: "参加者の名簿から、お知らせを送る", icon: <Send size={20} /> },
   { id: "admins", step: "6", title: "管理者と料金", text: "管理画面に入る人を増やす・入れ替える", icon: <UserPlus size={20} /> },
+  { id: "faq", step: "Q", title: "よくある質問", text: "入金の時期、メールが届かない、キャンセル、定員など", icon: <HelpCircle size={20} /> },
 ];
 
 export default function GuidePage() {
@@ -157,7 +158,7 @@ export default function GuidePage() {
                 ["使うもの", "絆太郎のカード決済（Stripe）。参加者は申込のときにカードで払います。"],
                 ["準備", "右上の歯車（設定）の「参加費の受け取り口座」で、Stripe の口座と本人確認を登録します。"],
                 ["「参加費の払い方」で選ぶもの", "「申込のときに、カードで払っていただく」"],
-                ["入金", "絆太郎が受け取り、毎週金曜日に受け取り口座へ入ります。"],
+                ["入金", "絆太郎が受け取り、払われてから4営業日たったあとの金曜日に、受け取り口座へ振り込みます。"],
                 ["払われたかの確かめ", "自動で「決済済み」になります。"],
                 ["絆太郎の手数料", "参加費の5%（決済の手数料を含む）。参加者からはいただきません。"],
                 ["キャンセルの返金", "受付のメールからキャンセルすると、カードへ自動で返金します。"],
@@ -241,7 +242,8 @@ export default function GuidePage() {
             </div>}>
             <p>Square・PayPay などとは別の、絆太郎のカード決済です。設定の「参加費の受け取り口座」で、Stripe（決済の会社）の口座を登録して使います。</p>
             <p>参加者は、申込のときに Stripe の画面で、カードで払います。払い終わると申込が確定し、受付のメールが届きます。</p>
-            <p>受け取った参加費から5%（決済の手数料を含む）を引いて、毎週金曜日に主催者の受け取り口座へ入ります。例えば参加費 5,000円なら、4,750円が入ります。参加者からは手数料をいただきません。</p>
+            <p>受け取った参加費から5%（決済の手数料を含む）を引いて、主催者の受け取り口座へ振り込みます。例えば参加費 5,000円なら、4,750円が入ります。参加者からは手数料をいただきません。</p>
+            <p>振り込むのは毎週金曜日です。払われてから4営業日（土日祝を除く）たつと振り込める状態になり、その次の金曜日に振り込みます。口座に入るまで、だいたい1〜2週間です。初めて受け取るときだけ、1回目は7日〜2週間ほどかかります。<a href="#faq" className="underline underline-offset-4" style={{ color: ORANGE }}>よくある質問</a>もご覧ください。</p>
             <p>返金したときも、5%の手数料は戻りません。</p>
             <p>参加者は、Stripe の画面で、カードのほかにコンビニでも払えます（参加費が120円〜30万円のとき）。くわしくは<a href="#konbini" className="underline underline-offset-4" style={{ color: ORANGE }}>コンビニ払い</a>をご覧ください。</p>
           </Feature>
@@ -336,6 +338,12 @@ export default function GuidePage() {
             <p>1回のイベントの申込・出席・お支払い・送ったメール・事前と事後のアンケートを、1枚にまとめます。</p>
             <p>印刷やPDFでの保存ができるので、振り返りや報告書にそのまま使えます。参加者と事前アンケートの答え、事後アンケートの答えは、CSVでも出せます。</p>
           </Feature>
+
+          <Feature id="finance" title="収支（売上・経費・差し引き）" path="管理画面のメニューの「収支（売上・経費）」、または参加者リストの「このイベントの収支」"
+            >
+            <p>イベントごと・月ごとに、参加費の売上と、まだ受け取っていない分が分かります。</p>
+            <p>会場費や講師への謝礼などの経費と、参加費のほかの収入を手で入れると、差し引きが出ます。イベントに結びつかない経費や収入も入れられます。</p>
+          </Feature>
         </Section>
 
         <Section id="next" step="5" title="次のご案内" lead="参加してくださった方の名簿が、イベントのたびに育っていきます。">
@@ -368,6 +376,64 @@ export default function GuidePage() {
             <p>年払いもできます。10か月分の金額で1年使えます（スタンダードは年33,000円、4人目から1人につき年5,500円・税込）。年の途中で管理者を増やしたときは、次の更新日までの残りの期間の分を、その時にいただきます。年の途中で減らしたり、やめたりしても、返金はありません。</p>
             <p>フリープランでは、イベントは1件まで、CSVの出力やアンケートの集計の内訳などは使えません。くわしくは<Link href="/#pricing" className="underline underline-offset-4" style={{ color: ORANGE }}>料金</Link>をご覧ください。</p>
           </Feature>
+
+          <Feature id="info" title="絆太郎からのお知らせ（インフォメーション広場）" path="管理画面の上の「Information」（スマホではメガホンの形のボタン）"
+            >
+            <p>新しくできるようになったことや、直したことのお知らせが載ります。大事なお知らせは、管理者の方へメールでもお送りします。</p>
+          </Feature>
+        </Section>
+
+        <Section id="faq" step="Q" title="よくある質問" lead="主催者の方から、よくいただくご質問です。管理画面の右下の「使い方を聞く」でも、このページの中から答えます。">
+          <div className="max-w-3xl">
+            <div id="faq-payout" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加費は、いつ口座に入りますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>絆太郎のカード決済（コンビニ払いも同じ）では、払われてから4営業日（土日祝を除く）たつと振り込める状態になり、その次の金曜日に振り込みます。口座に入るまで、だいたい1〜2週間です。</p><p>初めて受け取るときだけ、1回目は7日〜2週間ほどかかります。自分の Square・PayPay・振込で受け取るときは、各社の決まりのとおりです。</p></div>
+            </div>
+            <div id="faq-konbini-unpaid" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">コンビニで払われないままだと、どうなりますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>申込から3日たっても払われないと、申込は自動で取り消され、参加者に取り消しのメールが届きます。それまでは、参加者リストに「コンビニ払い待ち」と出ます。</p></div>
+            </div>
+            <div id="faq-cancel" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加者から「キャンセルしたい」と言われました</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>参加者リストで、その方の行の右にある人の形のボタン（申し込みをキャンセル）を押します。本人にキャンセルのメールが届きます。参加者が、受付のメールのキャンセルのリンクから、ご自身ですることもできます。</p><p>絆太郎のカード決済で払われていたときは、キャンセル・返金の決まりに沿って、カードへ自動で返金します。自分の Square・PayPay・振込で受け取った参加費は、主催者から返してください。</p></div>
+            </div>
+            <div id="faq-refund-fee" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">返金すると、手数料は戻りますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>戻りません。返金しても、絆太郎の手数料（参加費の5%）はかかったままです。</p></div>
+            </div>
+            <div id="faq-full" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">定員になったら、どうなりますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>イベントの編集で「定員」を入れておくと、申込が定員に達したところで、申込のボタンが押せなくなり「満員」と出ます。キャンセルが出ると、その分また申し込めます。キャンセル待ちの受付はありません。</p></div>
+            </div>
+            <div id="faq-close" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">申込を締め切りたいときは</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>イベントの編集の「公開ステータス」を「受付終了（申込だけ止める）」にします。イベントのページはそのまま見られ、申込のボタンだけ「受付は終了しました」になります。</p></div>
+            </div>
+            <div id="faq-not-received" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加者から「メールが届かない」と言われました</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>まず、迷惑メールのフォルダと、アドレスの綴り（gmail.com が gmil.com になっていないかなど）を見ていただいてください。</p><p>配信履歴で「届いた」と出ていても、相手の会社や学校のメールの設定で、受け取ったあとに振り分けられることがあります。そのときは、ふだんお使いのメールから一度送ってみてください。携帯電話のメールは、パソコンからのメールを受け取らない設定のこともあります。</p></div>
+            </div>
+            <div id="faq-copy" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">自分に送った控えが届きません</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>メールを送るとき、いちばん下の「控えを自分にも送る」に印が付いているかを見てください。印を外して送ると、控えは届きません。控えは、件名の頭に【控え】と付いて届きます。</p></div>
+            </div>
+            <div id="faq-reply" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加者からの返信は、どこに届きますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>イベントの「問い合わせメール」のアドレスに届きます。空のときは、送った方のメールアドレスに届きます。返信先は、メールを送る画面のいちばん下に出ます。</p></div>
+            </div>
+            <div id="faq-members" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">一緒に管理している人は、すべてのイベントを見られますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>見られます。同じ組織の管理者は、すべてのイベントと参加者、絆リスト、配信履歴を見られます。</p><p>ほかの管理者に見せたくないイベント（個別の相談の予約など）は、別のメールアドレスで、別の組織として登録して作ってください。1つのメールアドレスは、1つの組織にしか入れません。</p></div>
+            </div>
+            <div id="faq-search" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">イベントのページは、検索に出ますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>公開中のイベントのページは、Google などの検索に出ます。出したくないときは、イベントの編集で「検索に出さない」に印を付けてください。URL を知っている人は、そのまま見られます。</p></div>
+            </div>
+            <div id="faq-csv" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加者の一覧を、表計算のファイルで出したい</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>管理画面のトップの、イベントのカードの「CSV」を押すと、参加者の一覧のファイルを出せます。アンケートの答えは、「結果」の画面の「CSV出力」から出せます。フリープランでは使えません。</p></div>
+            </div>
+          </div>
         </Section>
 
         {/* おわりに */}
