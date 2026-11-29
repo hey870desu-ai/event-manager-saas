@@ -6,6 +6,7 @@ import { Resend } from 'resend';
 import { notifyOperator } from '@/lib/stripe-monthly';
 import { givenReplyTo, fallbackReplyTo, NO_REPLY_ADDRESS } from '@/lib/reply-to';
 import { monthsLabel } from '@/lib/plans';
+import { konbiniInfoFrom, sendKonbiniMail, type KonbiniInfo } from '@/lib/konbini-mail';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -62,12 +63,8 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2023-10-16' as any,
 });
 
-// 申込の人へのお知らせ（コンビニ払いの案内・期限切れの取り消し）。差出人は主催者の名前、返信先はイベントの問い合わせ先 → 会社
+// 申込の人へのお知らせ（コンビニ払いの期限切れの取り消し。案内と催促は lib/konbini-mail）。差出人は主催者の名前、返信先はイベントの問い合わせ先 → 会社
 const escHtml = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const jstDeadline = (d: Date) => {
-  const j = new Date(d.getTime() + 9 * 3600 * 1000);
-  return `${j.getUTCMonth() + 1}月${j.getUTCDate()}日（${'日月火水木金土'[j.getUTCDay()]}）${String(j.getUTCHours()).padStart(2, '0')}:${String(j.getUTCMinutes()).padStart(2, '0')}`;
-};
 async function mailParticipant(opts: { tenantId?: string; eventId: string; eData: any; to: string; subject: string; lines: string[] }) {
   if (!opts.to) return;
   try {
@@ -257,29 +254,35 @@ if (event.type === 'checkout.session.completed' && session.metadata?.plan) {
         const title = escHtml(eData.title || 'イベント');
         const name = escHtml(rData.name || 'お客');
         if (event.type === 'checkout.session.completed') {
-          let voucherUrl = '';
-          let expiresAt: Date | null = null;
+          // 払い方のページ・期限・お店ごとの番号（2026-11-29〜 番号もメールに出し、前の日の催促でも使う）
+          let info: KonbiniInfo = { voucherUrl: '', expiresAt: null, codes: [] };
           try {
             const piId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
-            if (piId) {
-              const k: any = ((await stripe.paymentIntents.retrieve(piId)).next_action as any)?.konbini_display_details;
-              voucherUrl = /^https:\/\//.test(k?.hosted_voucher_url || '') ? k.hosted_voucher_url : '';
-              expiresAt = k?.expires_at ? new Date(k.expires_at * 1000) : null;
-            }
+            if (piId) info = konbiniInfoFrom((await stripe.paymentIntents.retrieve(piId)).next_action);
           } catch (e) {
             console.warn('コンビニの払い方のページを取れませんでした:', e);
           }
-          await ref.update({ paymentMethod: 'konbini', stripeSessionId: session.id, konbiniVoucherUrl: voucherUrl || null, konbiniExpiresAt: expiresAt });
-          await mailParticipant({
-            tenantId, eventId, eData, to: rData.email, subject: `【お支払いのご案内】${eData.title || 'イベント'}`,
-            lines: [
-              `<p>${name} 様</p>`,
-              `<p>「${title}」へのお申し込みありがとうございます。コンビニでのお支払いをお待ちしています。</p>`,
-              expiresAt ? `<p style="font-weight:bold;">お支払いの期限：${jstDeadline(expiresAt)}</p>` : '',
-              voucherUrl ? `<p>支払番号などのお支払いの方法は、こちらのページにあります。<br><a href="${voucherUrl}">${voucherUrl}</a></p>` : '',
-              `<p>期限までにお支払いがない場合、お申し込みは取り消しになります。お支払いが確認できると、受付のメールをお送りします。</p>`,
-            ],
+          const amount = Number(session.amount_total || 0);
+          await ref.update({
+            paymentMethod: 'konbini', stripeSessionId: session.id,
+            konbiniVoucherUrl: info.voucherUrl || null, konbiniExpiresAt: info.expiresAt,
+            konbiniCodes: info.codes, konbiniAmount: amount || null,
           });
+          // 前の日の朝9時の催促（/api/cron/konbini-reminder）が読む一覧
+          if (info.expiresAt) {
+            await adminDb.collection('konbini_pending').doc(`${eventId}_${reservationId}`).set({
+              eventId, reservationId, tenantId: tenantId || null, expiresAt: info.expiresAt, remindedAt: null, createdAt: new Date(),
+            }, { merge: true });
+          }
+          // Stripe がこの知らせを送り直したときに、2通目を送らない
+          if (!rData.konbiniGuideSentAt) {
+            try {
+              await sendKonbiniMail({ kind: 'guide', tenantId, eventId, eData, rData, amount, info });
+              await ref.update({ konbiniGuideSentAt: new Date() });
+            } catch (e) {
+              console.error('❌ コンビニ払いの案内のメールを送れませんでした:', e);
+            }
+          }
         } else {
           await ref.update({
             status: 'cancelled',
