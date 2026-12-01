@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { Playfair_Display, Noto_Serif_JP, Inter, Noto_Sans_JP } from "next/font/google";
 import {
@@ -102,7 +103,7 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
 
           <div className="border border-[#D8D6D0] p-6 inline-block">
             <p className={`text-[10px] tracking-[0.4em] uppercase mb-3 ${sansEn.className}`} style={{ color: FAINT }}>
-              Issue No. {issueNo} · Your Pass
+              {isScheduleLater(event) ? "Your Pass" : `Issue No. ${issueNo} · Your Pass`}
             </p>
             <img src={qrImageUrl} alt="QR" className="w-44 h-44 mx-auto"/>
             <p className={`mt-3 text-[10px] tracking-widest ${sansEn.className}`} style={{ color: DIM }}>
@@ -156,7 +157,7 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
       <header className="border-b border-[#D8D6D0]">
         <div className="max-w-6xl mx-auto px-6 py-5 grid grid-cols-3 items-center gap-4">
           <div className={`text-[10px] tracking-[0.4em] uppercase ${sansEn.className}`} style={{ color: DIM }}>
-            No.{issueNo} · {monthShort} {yearStr}
+            {isScheduleLater(event) ? "Special Edition" : `No.${issueNo} · ${monthShort} ${yearStr}`}
           </div>
           <div className="text-center">
             <p className={`text-base md:text-xl font-black tracking-[0.4em] uppercase ${serifEn.className}`}
@@ -191,7 +192,7 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
           {/* Standfirst (subtitle line) */}
           <p className={`text-lg md:text-xl leading-relaxed max-w-3xl mb-12 ${sansJp.className}`}
              style={{ color: DIM, fontWeight: 300 }}>
-            {dateStr}（{weekDay}） · {event.startTime}–{event.endTime} · {event.venueName}
+            {isScheduleLater(event) ? `日程：${SCHEDULE_LATER_TEXT}` : `${dateStr}（${weekDay}） · ${event.startTime}–${event.endTime}`} · {event.venueName}
           </p>
 
           {/* Byline */}
@@ -504,11 +505,13 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
                 ─ Issue
               </p>
               <p className={`text-2xl ${serifEn.className}`} style={{ color: TEXT }}>
-                No.{issueNo}
+                {isScheduleLater(event) ? "Special" : `No.${issueNo}`}
               </p>
+              {!isScheduleLater(event) && (
               <p className={`text-xs tracking-widest uppercase mt-1 ${sansEn.className}`} style={{ color: DIM }}>
                 {monthName} {yearStr}
               </p>
+              )}
             </div>
             <div>
               <p className={`text-[10px] tracking-[0.5em] uppercase mb-3 font-bold ${sansEn.className}`} style={{ color: ACCENT }}>
@@ -526,7 +529,7 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
 
           <div className="border-t border-[#D8D6D0] pt-8 flex flex-col md:flex-row md:justify-between items-center gap-4">
             <p className={`text-[10px] tracking-[0.5em] uppercase ${sansEn.className}`} style={{ color: FAINT }}>
-              © {yearStr} {tenant?.name || "Editorial Edition"}. All rights reserved.
+              © {isScheduleLater(event) ? new Date().getFullYear() : yearStr} {tenant?.name || "Editorial Edition"}. All rights reserved.
             </p>
             <p className={`text-[10px] tracking-[0.5em] uppercase ${sansEn.className}`} style={{ color: FAINT }}>
               Powered by 絆太郎 Event Manager

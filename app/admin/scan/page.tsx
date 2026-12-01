@@ -1,5 +1,6 @@
 // 📂 app/admin/scan/page.tsx
 "use client";
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, updateDoc, collection, onSnapshot, query, orderBy, where } from "firebase/firestore";
@@ -258,7 +259,7 @@ export default function AdminScanPage() {
               <option value="">イベントを選択...</option>
               {events.map(ev => (
                 <option key={ev.id} value={ev.id}>
-                  {ev.date} | {ev.title.length > 20 ? ev.title.slice(0, 20) + '…' : ev.title}
+                  {isScheduleLater(ev) ? SCHEDULE_LATER_SHORT : ev.date} | {ev.title.length > 20 ? ev.title.slice(0, 20) + '…' : ev.title}
                 </option>
               ))}
             </select>
@@ -347,8 +348,8 @@ export default function AdminScanPage() {
                   <p className="text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-2">開催イベント</p>
                   <p className="text-white font-bold mb-2">{selectedEvent.title}</p>
                   <div className="flex items-center gap-3 text-xs text-slate-400">
-                    <span>{selectedEvent.date}</span>
-                    <span>{selectedEvent.startTime} - {selectedEvent.endTime}</span>
+                    {!isScheduleLater(selectedEvent) && <span>{selectedEvent.date}</span>}
+                    <span>{isScheduleLater(selectedEvent) ? SCHEDULE_LATER_SHORT : `${selectedEvent.startTime} - ${selectedEvent.endTime}`}</span>
                   </div>
                   {selectedEvent.venueName && (
                     <p className="text-xs text-slate-500 mt-1">{selectedEvent.venueName}</p>

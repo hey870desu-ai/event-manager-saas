@@ -3,6 +3,7 @@
 
 "use client";
 
+import { isScheduleLater } from "@/lib/event-schedule";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "next/navigation";
@@ -634,7 +635,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                           <p className="leading-relaxed mb-1">受付のメールのキャンセルのリンクから手続きいただけます。</p>
                           {(isPayLinkEvent(event) || cardMode === "card") && (
                             <ul className="text-xs text-slate-400 space-y-0.5 list-disc pl-5">
-                              {policyLines(event?.cancelPolicy, String(event?.date || "")).map(line => <li key={line}>{line}</li>)}
+                              {policyLines(event?.cancelPolicy, isScheduleLater(event) ? "" : String(event?.date || "")).map(line => <li key={line}>{line}</li>)}
                             </ul>
                           )}
                         </div>

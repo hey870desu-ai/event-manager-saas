@@ -416,6 +416,10 @@ export default function GuidePage() {
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">参加者から「メールが届かない」と言われました</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>まず、迷惑メールのフォルダと、アドレスの綴り（gmail.com が gmil.com になっていないかなど）を見ていただいてください。</p><p>配信履歴で「届いた」と出ていても、相手の会社や学校のメールの設定で、受け取ったあとに振り分けられることがあります。そのときは、ふだんお使いのメールから一度送ってみてください。携帯電話のメールは、パソコンからのメールを受け取らない設定のこともあります。</p></div>
             </div>
+            <div id="faq-schedule-later" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">日程が決まっていない相談会や面談でも使えますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>使えます。イベントの編集の「基本情報」で「日程は申込のあとに決める」に印を付けてください。告知のページと受付のメールには、日付の代わりに「お申し込みのあと、ご都合をうかがって決めます」と出ます。申込フォームに「ご希望の日時」の質問を足しておくと、日程を決めやすくなります。日程は、申込の方とメールで決めてください。</p></div>
+            </div>
             <div id="faq-copy" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">自分に送った控えが届きません</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>メールを送るとき、いちばん下の「控えを自分にも送る」に印が付いているかを見てください。印を外して送ると、控えは届きません。控えは、件名の頭に【控え】と付いて届きます。</p></div>

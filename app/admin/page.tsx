@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { collection, query, onSnapshot, deleteDoc, doc, getDocs, setDoc, getDoc, orderBy, updateDoc,addDoc,serverTimestamp } from "firebase/firestore";
 import EventForm from "@/components/EventForm";
 import InfoBadge from "@/components/admin/InfoBadge";
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import Link from "next/link"; // ★ Linkコンポーネントを追加
 import StripeConnectButton from "../../components/admin/StripeConnectButton";
 import CardPaymentSetup from "@/components/admin/CardPaymentSetup"; // 参加費の受け取り口座（Stripe の Express）
@@ -1384,7 +1385,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                 <div className="text-sm text-slate-600 flex flex-col gap-1.5 font-medium">
                   <span className="flex gap-2 items-center">
                     <Calendar size={16} className={isPublished ? "text-orange-600" : "text-slate-400"}/>
-                    {ev.date}
+                    {isScheduleLater(ev) ? SCHEDULE_LATER_SHORT : ev.date}
                   </span>
                   <span className="flex gap-2 items-center">
                     <MapPin size={16} className={isPublished ? "text-orange-600" : "text-slate-400"}/>

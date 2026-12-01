@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { 
   Calendar, Clock, MapPin, User, AlignLeft, Check, 
@@ -214,9 +215,13 @@ export default function MimosaLayout({ event, tenant, eventId, tenantId }: Props
                 <div className="absolute top-0 left-0 w-full h-1 bg-yellow-400 opacity-30"></div>
                 <div className="space-y-8">
                   <div>
-                    <div className="text-[10px] font-bold text-yellow-600 uppercase tracking-widest mb-3">開催日時</div>
+                    <div className="text-[10px] font-bold text-yellow-600 uppercase tracking-widest mb-3">{isScheduleLater(event) ? "日程" : "開催日時"}</div>
+                    {isScheduleLater(event) ? (
+                    <div className="text-xl font-black text-slate-900 leading-relaxed">{SCHEDULE_LATER_TEXT}</div>
+                    ) : (<>
                     <div className="text-3xl font-black text-slate-900">{full} <span className="text-xl text-yellow-600/50 font-medium">({week})</span></div>
                     <div className="flex items-center gap-2 mt-2 font-bold text-slate-600"><Clock size={18} className="text-yellow-500"/>{event.startTime} - {event.endTime}</div>
+                    </>)}
                   </div>
 
                   <div>

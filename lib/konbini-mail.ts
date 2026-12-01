@@ -5,6 +5,7 @@
 //   差出人は主催者の名前 <info@event-manager.app>、返信先はイベントの問い合わせ先 → 会社（lib/reply-to）
 //   支払いコードと確認番号は Stripe の konbini_display_details から（申込の記録にも残し、前の日の催促で使う）
 import { Resend } from 'resend';
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from '@/lib/event-schedule';
 import { adminDb } from '@/lib/firebase-admin';
 import { givenReplyTo, fallbackReplyTo, NO_REPLY_ADDRESS } from '@/lib/reply-to';
 
@@ -51,6 +52,7 @@ export function jstDeadline(d: Date) {
 
 // イベントの日付（"2026-12-12"）と時刻 →「令和8年12月12日（土）13:30〜16:30」
 function eventWhen(e: any) {
+  if (isScheduleLater(e)) return SCHEDULE_LATER_TEXT;
   const m = String(e?.date || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return '';
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
@@ -105,8 +107,8 @@ export function buildKonbiniMail(p: KonbiniMailInput & { orgName: string }) {
     ? 'お申し込みありがとうございます。コンビニでのお支払いをお待ちしています。'
     : '参加費のお支払いの期限が、明日です。お近くのコンビニでお支払いください。';
   const rows = kind === 'guide'
-    ? row('日時', when) + row('会場', venue) + row('チケット', esc(rData?.selectedTicket || '')) + row('参加費', esc(yen), 'font-weight:bold;') + row('お支払い期限', esc(deadline), `color:${PURPLE};font-weight:bold;`)
-    : row('参加費', esc(yen), 'font-weight:bold;') + row('お支払い期限', esc(deadline), `color:${PURPLE};font-weight:bold;`) + row('日時', when);
+    ? row(isScheduleLater(eData) ? '日程' : '日時', when) + row('会場', venue) + row('チケット', esc(rData?.selectedTicket || '')) + row('参加費', esc(yen), 'font-weight:bold;') + row('お支払い期限', esc(deadline), `color:${PURPLE};font-weight:bold;`)
+    : row('参加費', esc(yen), 'font-weight:bold;') + row('お支払い期限', esc(deadline), `color:${PURPLE};font-weight:bold;`) + row(isScheduleLater(eData) ? '日程' : '日時', when);
   const after = kind === 'guide'
     ? '期限までにお支払いがないと、お申し込みは取り消しになります。お支払いが確認できたら、受付のメールをお送りします。'
     : '期限を過ぎると、お申し込みは自動で取り消しになります。すでにお支払いの場合は、このメールへの対応はいりません。';

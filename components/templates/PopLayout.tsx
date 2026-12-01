@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { 
   Clock, MapPin, User, Sparkles, 
@@ -127,16 +128,20 @@ export default function PopLayout({ event, tenant, eventId, tenantId }: Props) {
              </div>
              
              <div className="absolute -top-6 -left-4 md:-left-8 bg-pink-500 text-white p-6 rounded-full border-4 border-slate-900 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)] transform -rotate-12 z-20">
+                {isScheduleLater(event) ? (
+                <p className="text-sm font-black leading-snug max-w-[8em] text-center">{SCHEDULE_LATER_SHORT}</p>
+                ) : (<>
                 <p className="text-xs font-black text-pink-200 uppercase">Date</p>
                 <p className="text-2xl font-black leading-none">{dateStr}</p>
                 <p className="text-sm font-bold text-center">{weekDay}</p>
+                </>)}
              </div>
           </div>
 
           {/* インフォメーションバー */}
           <div className="mt-12 flex flex-wrap justify-center gap-4 md:gap-8">
              <div className="bg-white px-6 py-3 rounded-2xl border-4 border-slate-900 shadow-[4px_4px_0px_0px_#FCD34D] flex items-center gap-3 font-bold text-lg transform hover:-translate-y-1 transition-transform">
-                <Clock className="text-slate-900"/> {event.startTime} - {event.endTime}
+                <Clock className="text-slate-900"/> {isScheduleLater(event) ? SCHEDULE_LATER_TEXT : `${event.startTime} - ${event.endTime}`}
              </div>
              <div className="bg-white px-6 py-3 rounded-2xl border-4 border-slate-900 shadow-[4px_4px_0px_0px_#67E8F9] flex items-center gap-3 font-bold text-lg transform hover:-translate-y-1 transition-transform">
                 <MapPin className="text-slate-900"/> {event.venueName}

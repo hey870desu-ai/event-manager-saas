@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import {
   Calendar, Clock, MapPin, User, Check,
@@ -123,12 +124,18 @@ export default function LPLayout({ event, tenant, eventId, tenantId }: Props) {
 
           {/* 日時・場所バッジ */}
           <div className="flex flex-wrap justify-center gap-3 mb-8">
+            {isScheduleLater(event) ? (
+            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2.5 rounded-full text-white border border-white/20">
+              <Calendar size={16} /> <span className="font-bold text-sm">日程：{SCHEDULE_LATER_TEXT}</span>
+            </div>
+            ) : (<>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2.5 rounded-full text-white border border-white/20">
               <Calendar size={16} /> <span className="font-bold text-sm">{full}（{week}）</span>
             </div>
             <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2.5 rounded-full text-white border border-white/20">
               <Clock size={16} /> <span className="font-bold text-sm">{event.startTime} - {event.endTime}</span>
             </div>
+            </>)}
             {event.venueName && (
               <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm px-5 py-2.5 rounded-full text-white border border-white/20">
                 <MapPin size={16} /> <span className="font-bold text-sm">{event.venueName}</span>

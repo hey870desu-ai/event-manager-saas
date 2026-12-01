@@ -1,4 +1,5 @@
 "use client";
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 
 // イベントのまとめの中身（読み込みは app/admin/events/[eventId]/report/page.tsx）
 //   1件のイベントの、申込から事後アンケートまでを1枚に集める。
@@ -360,7 +361,7 @@ export default function EventReportView({ data, isSuper }: { data: ReportData; i
               <p className="text-xs text-slate-500">{tenantName ? `${tenantName}　` : ""}イベントのまとめ（{ymdLabel(r.today)} 時点）</p>
               <h1 className="text-xl md:text-2xl font-black leading-snug mt-1">{event.title}</h1>
               <p className="text-sm text-slate-700 mt-1">
-                {ymdLabel(String(event.date || ""))}{time ? `　${time}` : ""}{place ? `　${place}` : ""}
+                {isScheduleLater(event) ? SCHEDULE_LATER_SHORT : `${ymdLabel(String(event.date || ""))}${time ? `　${time}` : ""}`}{place ? `　${place}` : ""}
               </p>
               {lecturers.length > 0 && <p className="text-sm text-slate-700">講師：{lecturers.join("・")}</p>}
             </header>
@@ -428,7 +429,7 @@ export default function EventReportView({ data, isSuper }: { data: ReportData; i
                     <h2 className="text-base font-black border-l-4 border-indigo-600 pl-2 mb-2">申込の流れ</h2>
                     <p className="text-sm mb-2">
                       最初の申込 {ymdLabel(r.first)}・最後の申込 {ymdLabel(r.last)}
-                      {event.date ? `・開催の1週間前までに ${r.weekBefore}名（${pct(r.weekBefore, r.active.length)}）` : ""}
+                      {event.date && !isScheduleLater(event) ? `・開催の1週間前までに ${r.weekBefore}名（${pct(r.weekBefore, r.active.length)}）` : ""}
                     </p>
                     <div className="flex items-end gap-[2px] h-28 border-b border-slate-400">
                       {r.flow.map((f, i) => (

@@ -4,6 +4,7 @@
 //   出し直すとき（申込に番号がある）：記録の中身のまま、同じ番号で PDF を作る・送る
 //   作り直すとき（remake）：前の記録を無効にして、新しい番号で出す（PDF に「No.○○ は無効」と書く）
 //   送り先は申込のメールアドレスだけ（画面から来たアドレスには送らない）。主催者の名前・住所は出したときの設定を記録に残す
+import { isScheduleLater } from "@/lib/event-schedule";
 import { NextResponse } from "next/server";
 import path from "node:path";
 import React from "react";
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
         // イベントの名前・開催日・チケットも残す（領収証の下の表に出す）
         const about = {
           ...(ev.title ? { eventTitle: String(ev.title).slice(0, 120) } : {}),
-          ...(/^\d{4}-\d{2}-\d{2}$/.test(String(ev.date || "")) ? { eventDate: String(ev.date) } : {}),
+          ...(!isScheduleLater(ev) && /^\d{4}-\d{2}-\d{2}$/.test(String(ev.date || "")) ? { eventDate: String(ev.date) } : {}),
           ...(cur.selectedTicket ? { ticket: String(cur.selectedTicket).slice(0, 60) } : {}),
         };
         const d: ReceiptData = { no: `${year}-${String(next).padStart(4, "0")}`, ...input, issuer, ...about, ...(prevNo ? { previousNo: prevNo } : {}) };

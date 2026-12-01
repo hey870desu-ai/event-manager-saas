@@ -1,3 +1,4 @@
+import { isScheduleLater } from "@/lib/event-schedule";
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
@@ -412,6 +413,7 @@ if (event.type === 'checkout.session.completed' && session.metadata?.plan) {
                 eventTitle: eData?.title || 'イベント',
                 eventDate: eData?.date || '',
                 eventTime: eData?.startTime ? `${eData.startTime} - ${eData.endTime}` : '',
+                scheduleLater: isScheduleLater(eData),
                 venueName: eData?.venueName || '',
                 zoomUrl: eData?.zoomUrl || '',
                 meetingId: eData?.meetingId || '',

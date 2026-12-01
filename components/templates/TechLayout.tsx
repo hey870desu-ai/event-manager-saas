@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
-import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { eventDate } from "@/lib/event-date";
+import { isScheduleLater, SCHEDULE_LATER_TEXT, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule"; // 日付は見る人の時刻帯で前の日にずらさない
 import Link from "next/link";
 import { Calendar, Clock, MapPin, User, ShieldCheck, AlignLeft, Check, Link as LinkIcon, Facebook, CheckCircle2, AlertTriangle, Copy, Twitter, Mail, Phone } from "lucide-react";
 
@@ -99,12 +100,18 @@ if (submitted) {
            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-1">EVENT INFO</div>
            <h3 className="text-sm font-bold text-slate-800 leading-snug">{event.title}</h3>
            <div className="pt-2 border-t border-slate-200/50 space-y-1.5">
+             {isScheduleLater(event) ? (
+             <div className="flex items-center gap-2 text-xs text-slate-600">
+               <Calendar size={14} style={{color: themeColor}}/><span className="font-bold">{SCHEDULE_LATER_SHORT}</span>
+             </div>
+             ) : (<>
              <div className="flex items-center gap-2 text-xs text-slate-600">
                <Calendar size={14} style={{color: themeColor}}/><span className="font-bold">{formatDate(event.date).full}</span>
              </div>
              <div className="flex items-center gap-2 text-xs text-slate-600">
                <Clock size={14} style={{color: themeColor}}/><span className="font-bold">{event.startTime} - {event.endTime}</span>
              </div>
+             </>)}
              <div className="flex items-start gap-2 text-xs text-slate-600">
                <MapPin size={14} className="mt-0.5" style={{color: themeColor}}/><span className="font-bold">{event.venueName || "会場未定"}</span>
              </div>
@@ -215,12 +222,16 @@ if (submitted) {
           <div className="p-4 md:p-10 bg-black/20 flex flex-col justify-between md:rounded-br-[2.5rem]">
             <div className="space-y-8">
               <div>
-                <div className="flex items-center gap-2 font-bold tracking-[0.2em] text-xs mb-3" style={{ color: themeColor }}><Calendar size={14} /> 開催日時</div>
+                <div className="flex items-center gap-2 font-bold tracking-[0.2em] text-xs mb-3" style={{ color: themeColor }}><Calendar size={14} /> {isScheduleLater(event) ? "日程" : "開催日時"}</div>
+                {isScheduleLater(event) ? (
+                <div className="text-lg md:text-xl font-bold text-white leading-relaxed" style={{ textWrap: "balance" }}>{SCHEDULE_LATER_TEXT}</div>
+                ) : (<>
                 <div className="text-2xl md:text-4xl font-bold tracking-tight text-white mb-2">{full} <span className="text-xl text-slate-500 font-sans ml-1">({week})</span></div>
                 <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3 text-sm md:text-lg text-slate-300 pl-1">
                   <div className="flex items-center gap-2"><Clock size={16} className="text-slate-500"/><span className="tracking-wide">{event.startTime} - {event.endTime}</span></div>
                   <span className="text-xs text-white font-medium px-2 py-1 rounded border border-white/10 w-fit" style={{ backgroundColor: themeColor }}>受付 {event.openTime}〜</span>
                 </div>
+                </>)}
               </div>
               <div>
                 <div className="flex items-center gap-2 font-bold tracking-[0.2em] text-xs mb-3" style={{ color: themeColor }}><MapPin size={14} /> 会場</div>

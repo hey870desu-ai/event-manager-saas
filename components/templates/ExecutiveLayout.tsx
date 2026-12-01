@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { Cormorant_Garamond, Noto_Serif_JP } from "next/font/google";
 import {
@@ -154,7 +155,7 @@ export default function ExecutiveLayout({ event, tenant, eventId, tenantId }: Pr
           <div className="flex items-center justify-center gap-4 mb-10">
             <span className="h-px w-16 bg-[#C9A961]"></span>
             <span className={`text-[10px] tracking-[0.6em] text-[#C9A961] uppercase ${serifEn.className}`}>
-              Executive Seminar · {monthStr} {d.getFullYear()}
+              Executive Seminar{isScheduleLater(event) ? "" : ` · ${monthStr} ${d.getFullYear()}`}
             </span>
             <span className="h-px w-16 bg-[#C9A961]"></span>
           </div>
@@ -188,6 +189,12 @@ export default function ExecutiveLayout({ event, tenant, eventId, tenantId }: Pr
 
           {/* Information bar */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#C9A961]/30 border border-[#C9A961]/30">
+            {isScheduleLater(event) ? (
+            <div className="bg-[#0A0A0A] px-6 py-6 text-center md:col-span-2">
+              <p className={`text-[10px] tracking-[0.4em] text-[#C9A961] uppercase mb-2 ${serifEn.className}`}>Schedule</p>
+              <p className="text-base text-[#EAEAEA] tracking-wide">{SCHEDULE_LATER_TEXT}</p>
+            </div>
+            ) : (<>
             <div className="bg-[#0A0A0A] px-6 py-6 text-center">
               <p className={`text-[10px] tracking-[0.4em] text-[#C9A961] uppercase mb-2 ${serifEn.className}`}>Date</p>
               <p className={`text-lg ${serifEn.className} text-[#EAEAEA] tracking-wide`}>{dateStr}</p>
@@ -197,6 +204,7 @@ export default function ExecutiveLayout({ event, tenant, eventId, tenantId }: Pr
               <p className={`text-[10px] tracking-[0.4em] text-[#C9A961] uppercase mb-2 ${serifEn.className}`}>Time</p>
               <p className={`text-lg ${serifEn.className} text-[#EAEAEA] tracking-wide`}>{event.startTime} – {event.endTime}</p>
             </div>
+            </>)}
             <div className="bg-[#0A0A0A] px-6 py-6 text-center">
               <p className={`text-[10px] tracking-[0.4em] text-[#C9A961] uppercase mb-2 ${serifEn.className}`}>Venue</p>
               <p className="text-base text-[#EAEAEA] tracking-wide">{event.venueName}</p>

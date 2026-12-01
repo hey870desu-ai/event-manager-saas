@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { JetBrains_Mono, DotGothic16 } from "next/font/google";
 import {
@@ -131,7 +132,7 @@ export default function ClaudeCodeLayout({ event, tenant, eventId, tenantId }: P
 
           {/* タイトル */}
           <div className="relative text-center mb-12 px-2">
-            <p className="text-[#F08856] text-xs font-mono mb-3 tracking-widest">▸ EVENT / {dateStr}</p>
+            <p className="text-[#F08856] text-xs font-mono mb-3 tracking-widest">▸ EVENT / {isScheduleLater(event) ? SCHEDULE_LATER_SHORT : dateStr}</p>
             <h1 className={`text-3xl md:text-5xl lg:text-6xl font-black text-[#E8E8E8] leading-tight tracking-tight break-words ${dotFont.className}`}
                 style={{ textShadow: "0 0 20px rgba(217, 119, 87, 0.6), 0 0 40px rgba(217, 119, 87, 0.3)" }}>
               {event.title}
@@ -166,8 +167,12 @@ export default function ClaudeCodeLayout({ event, tenant, eventId, tenantId }: P
             {/* 日付バッジ */}
             <div className="absolute -top-5 -left-3 md:-left-6 bg-[#D97757] text-[#0F0F0F] p-5 rounded-lg border-4 border-[#0F0F0F] shadow-[4px_4px_0px_0px_#FF8E61] transform -rotate-6 z-20">
               <p className="text-[10px] font-black text-[#0F0F0F]/80 uppercase tracking-widest">date</p>
+              {isScheduleLater(event) ? (
+              <p className="text-sm font-black leading-snug">{SCHEDULE_LATER_SHORT}</p>
+              ) : (<>
               <p className="text-2xl font-black leading-none">{dateStr}</p>
               <p className="text-xs font-bold text-center mt-1">{weekDay}</p>
+              </>)}
             </div>
           </div>
 
@@ -175,7 +180,7 @@ export default function ClaudeCodeLayout({ event, tenant, eventId, tenantId }: P
           <div className="mt-12 flex flex-wrap justify-center gap-4">
             <div className="bg-[#1A1A1A] px-6 py-3 rounded-md border-4 border-[#D97757] shadow-[4px_4px_0px_0px_#D97757] flex items-center gap-3 font-bold text-base transform hover:-translate-y-1 transition-transform">
               <Clock className="text-[#F08856]" size={20}/>
-              <span className="font-mono">{event.startTime} - {event.endTime}</span>
+              <span className="font-mono">{isScheduleLater(event) ? SCHEDULE_LATER_TEXT : `${event.startTime} - ${event.endTime}`}</span>
             </div>
             <div className="bg-[#1A1A1A] px-6 py-3 rounded-md border-4 border-[#D97757] shadow-[4px_4px_0px_0px_#F08856] flex items-center gap-3 font-bold text-base transform hover:-translate-y-1 transition-transform">
               <MapPin className="text-[#F08856]" size={20}/>

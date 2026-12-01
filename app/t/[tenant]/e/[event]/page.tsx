@@ -1,6 +1,7 @@
 // 📂 場所：app/t/[tenant]/e/[event]/page.tsx
 // 📝 役割：LINE/SNS用の名刺（OGP）を動的に生成する (SaaS完全対応版)
 export const dynamic = "force-dynamic"; // 👈 これを1行目に追加
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import { Metadata } from "next";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -64,9 +65,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
     // ★ここが修正点：タイトルに「会社名」を入れる
     const pageTitle = `${event.title} | ${tenantName}`;
+    const when = isScheduleLater(event) ? `日程: ${SCHEDULE_LATER_SHORT}` : `開催日: ${event.date}`;
     const description = event.status === 'closed'
-      ? `【受付終了】開催日: ${event.date} / 会場: ${event.venueName || "オンライン"}。イベントの内容はこちら。`
-      : `【参加受付中】開催日: ${event.date} / 会場: ${event.venueName || "オンライン"}。詳細・お申し込みはこちら。`;
+      ? `【受付終了】${when} / 会場: ${event.venueName || "オンライン"}。イベントの内容はこちら。`
+      : `【参加受付中】${when} / 会場: ${event.venueName || "オンライン"}。詳細・お申し込みはこちら。`;
 
     return {
       title: pageTitle,
@@ -147,7 +149,8 @@ export default async function EventPage({ params }: Props) {
   }
 
   // 4. データを EventClient に渡す。検索に出すイベントには Google のイベント用のデータ（日時・会場・料金・主催者・講師）を付ける
-  const jsonLd = isEventIndexable(eventData) ? eventJsonLd(eventData, tenantData, tenantId, eventId) : null;
+  // 日程を申込のあとに決めるイベントは、日付が無いので検索向けのイベント情報を出さない（内部の 2099-12-31 を出さない）
+  const jsonLd = isEventIndexable(eventData) && !isScheduleLater(eventData) ? eventJsonLd(eventData, tenantData, tenantId, eventId) : null;
   return (
     <>
       {jsonLd && (

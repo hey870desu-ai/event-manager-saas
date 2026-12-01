@@ -1,6 +1,7 @@
 // 📂 components/EventForm.tsx
 "use client";
 
+import { isScheduleLater, SCHEDULE_LATER_DATE, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import { useState, useEffect } from "react";
 import { auth, db, storage } from "../lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
@@ -104,6 +105,8 @@ export default function EventForm({ event, onSuccess, isFreePlan= false }: Props
     status: "draft",
     // 「検索に出さない」（2026-10-28）。印が無ければ、公開中のイベントは検索に出る
     searchHidden: false,
+    // 日程は申込のあとに決める（2026-12-01）
+    scheduleLater: false,
     
     venueName: "",
     venueAddress: "",
@@ -266,6 +269,7 @@ useEffect(() => {
         capacity: event.capacity || "50",
         status: event.status || "draft",
         searchHidden: event.searchHidden === true,
+        scheduleLater: event.scheduleLater === true,
         venueName: event.venueName || event.location || "",
         venueAddress: event.venueAddress || "",
         venueAccess: event.venueAccess || "",
@@ -764,7 +768,19 @@ useEffect(() => {
       <input required type="text" name="title" value={formData.title} onChange={handleChange} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-lg text-white focus:border-indigo-500 outline-none" placeholder="例: 定例セミナー"/>
     </div>
 
+    {/* 日程は申込のあとに決める（個別の相談・面談など・2026-12-01） */}
+    <label className="flex items-start gap-3 bg-slate-950/60 border border-slate-700 rounded-lg p-3 cursor-pointer">
+      <input type="checkbox" checked={isScheduleLater(formData)} onChange={(e) => { const on = e.target.checked; setFormData((prev: any) => ({ ...prev, scheduleLater: on, date: on ? SCHEDULE_LATER_DATE : (prev.date === SCHEDULE_LATER_DATE ? "" : prev.date) })); }} className="mt-1 w-4 h-4 accent-indigo-500" />
+      <span>
+        <span className="block text-sm text-white font-bold">日程は申込のあとに決める</span>
+        <span className="block text-xs text-slate-400 mt-0.5">個別の相談や面談など。ページとメールには日付の代わりに「{SCHEDULE_LATER_TEXT}」と出ます。申込のあと、メールで日程を決めてください。</span>
+      </span>
+    </label>
+
     {/* 日時設定 */}
+    {isScheduleLater(formData) ? (
+    <div className="text-sm text-slate-300 bg-indigo-500/10 border border-indigo-500/30 rounded-lg p-3">日程：{SCHEDULE_LATER_TEXT}</div>
+    ) : (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
       <div>
   <label className="block text-xs text-slate-500 mb-2 flex justify-between items-center">
@@ -802,6 +818,7 @@ useEffect(() => {
       </div>
       <div><label className="block text-xs text-slate-500 mb-2">受付開始</label><input type="time" name="openTime" value={formData.openTime} onChange={handleChange} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-white" /></div>
     </div>
+    )}
 
     {/* 定員と参加費の横並び */}
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

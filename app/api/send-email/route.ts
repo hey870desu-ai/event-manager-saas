@@ -1,4 +1,5 @@
 // 📂 app/api/send-email/route.ts (完全統合版)
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import { NextResponse } from 'next/server';
 import type { DocumentReference, Transaction } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
@@ -48,6 +49,7 @@ async function registrationFromRecords(raw: any): Promise<{ body: Record<string,
       eventTitle: ev.title,
       eventDate: ev.date,
       eventTime: `${ev.startTime} - ${ev.endTime}`,
+      scheduleLater: isScheduleLater(ev),
       venueName: ev.venueName,
       zoomUrl: ev.zoomUrl,
       meetingId: ev.meetingId,
@@ -119,7 +121,7 @@ export async function POST(request: Request) {
     const kind = trusted ? body.type : 'registration';
     const { 
       name, email, company, tenantId,type, eventTitle, 
-      eventDate, eventTime, venueName, 
+      eventDate, eventTime, venueName, scheduleLater,
       zoomUrl, zoomPasscode, meetingId,
       reservationId,eventId, planName,
       tenantName, tenantLogo, tenantUrl, themeColor, replyTo,
@@ -206,8 +208,8 @@ export async function POST(request: Request) {
           <div style="${styles.cardAccent}"></div>
           <div style="${styles.label}">キャンセル対象イベント</div>
           <div style="${styles.value}">${eventTitle}</div>
-          <div style="${styles.label}">開催日時</div>
-          <div style="${styles.value}">${formattedDate} ${eventTime}</div>
+          <div style="${styles.label}">${scheduleLater ? "日程" : "開催日時"}</div>
+          <div style="${styles.value}">${scheduleLater ? SCHEDULE_LATER_TEXT : `${formattedDate} ${eventTime}`}</div>
         </div>
         <p style="${styles.greeting}">
           またの機会のご参加を、心よりお待ちしております。<br>
@@ -260,15 +262,15 @@ export async function POST(request: Request) {
           <div style="${styles.cardAccent}"></div>
           <div style="${styles.label}">イベント</div>
           <div style="${styles.value}">${eventTitle}</div>
-          <div style="${styles.label}">日時</div>
-          <div style="${styles.value}">${formattedDate} ${eventTime}</div>
+          <div style="${styles.label}">${scheduleLater ? "日程" : "日時"}</div>
+          <div style="${styles.value}">${scheduleLater ? SCHEDULE_LATER_TEXT : `${formattedDate} ${eventTime}`}</div>
           
           
           ${eventPrice ? `
             <div style="${styles.label}">お支払い</div>
             <div style="${styles.value}">${eventPrice}</div>
           ` : ''}
-          <a href="${calendarUrl}" target="_blank" style="${styles.calendarLink}">📅 カレンダーに追加</a>
+          ${scheduleLater ? "" : `<a href="${calendarUrl}" target="_blank" style="${styles.calendarLink}">📅 カレンダーに追加</a>`}
 
           <div style="${styles.contactBox}">
             <div style="${styles.label}">イベントに関するお問い合わせ</div>

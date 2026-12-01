@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import { 
   Calendar, Clock, MapPin, User, AlignLeft, Check, 
@@ -263,11 +264,15 @@ export default function ChameleonLayout({ event, tenant, eventId, tenantId }: Pr
                 <div className="space-y-8 mb-10">
                   {/* 1. 開催日時 */}
                   <div className="group">
-                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-3">開催日時</p>
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-3">{isScheduleLater(event) ? "日程" : "開催日時"}</p>
+                    {isScheduleLater(event) ? (
+                    <div className="text-xl font-black text-slate-900 leading-relaxed">{SCHEDULE_LATER_TEXT}</div>
+                    ) : (<>
                     <div className="text-3xl font-black text-slate-900">{full}</div>
                     <div className="flex items-center justify-center md:justify-start gap-3 mt-3 p-4 rounded-xl bg-slate-50 border border-slate-100 font-bold text-slate-600">
                       <Clock size={20} style={{ color: dynamicColor }}/> {event.startTime} - {event.endTime}
                     </div>
+                    </>)}
                   </div>
 
                   {/* --- 会場 & アクセス（地図復活版だっぺ！） --- */}

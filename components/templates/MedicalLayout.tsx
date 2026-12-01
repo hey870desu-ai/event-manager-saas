@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import {
   Calendar, Clock, MapPin, User, Check,
@@ -173,13 +174,17 @@ export default function MedicalLayout({ event, tenant, eventId, tenantId }: Prop
           <div className="bg-white rounded-2xl p-6 shadow-md border border-slate-100 hover:shadow-lg transition-shadow">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600"><Calendar size={20} /></div>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">日時</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{isScheduleLater(event) ? "日程" : "日時"}</span>
             </div>
+            {isScheduleLater(event) ? (
+            <p className="text-lg font-bold text-slate-800 leading-relaxed">{SCHEDULE_LATER_TEXT}</p>
+            ) : (<>
             <p className="text-xl font-bold text-slate-800 mb-1">{full}<span className="text-sm font-semibold text-slate-400 ml-2">({week})</span></p>
             <div className="flex items-center gap-2 text-sm text-slate-500 font-medium mt-2">
               <Clock size={15} className="text-teal-500" />
               <span>{event.startTime} - {event.endTime}</span>
             </div>
+            </>)}
             {/* Online/Offline/Hybrid badge */}
             <div className="mt-4">
               {event.hasOnline && event.hasOffline && (

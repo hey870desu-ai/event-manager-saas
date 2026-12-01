@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
 import { eventDate } from "@/lib/event-date"; // 日付は見る人の時刻帯で前の日にずらさない
+import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 import Link from "next/link";
 import {
   Calendar, Clock, MapPin, User, Check,
@@ -109,6 +110,12 @@ export default function NatureLayout({ event, tenant, eventId, tenantId }: Props
 
           {/* 日時・場所（横並びのシンプルな表示） */}
           <div className="flex flex-wrap justify-center gap-8 text-stone-600 text-sm mb-6">
+            {isScheduleLater(event) ? (
+            <div className="flex items-center gap-2">
+              <Calendar size={16} className="text-emerald-600" />
+              <span>日程：{SCHEDULE_LATER_TEXT}</span>
+            </div>
+            ) : (<>
             <div className="flex items-center gap-2">
               <Calendar size={16} className="text-emerald-600" />
               <span>{full}（{week}）</span>
@@ -117,6 +124,7 @@ export default function NatureLayout({ event, tenant, eventId, tenantId }: Props
               <Clock size={16} className="text-emerald-600" />
               <span>{event.startTime} - {event.endTime}</span>
             </div>
+            </>)}
             {event.venueName && (
               <div className="flex items-center gap-2">
                 <MapPin size={16} className="text-emerald-600" />

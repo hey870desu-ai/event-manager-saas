@@ -1,5 +1,6 @@
 "use client";
 
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
@@ -100,15 +101,15 @@ export default function FlyerPage() {
               <div className="flex items-center gap-2">
                 <Calendar size={14} style={{ color: themeColor }} className="shrink-0" />
                 <div>
-                  <p className="text-[8px] text-slate-400 font-bold uppercase leading-none">開催日</p>
-                  <p className="text-xs font-bold text-slate-800">{formatDate(event.date)}</p>
+                  <p className="text-[8px] text-slate-400 font-bold uppercase leading-none">{isScheduleLater(event) ? "日程" : "開催日"}</p>
+                  <p className="text-xs font-bold text-slate-800">{isScheduleLater(event) ? SCHEDULE_LATER_SHORT : formatDate(event.date)}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Clock size={14} style={{ color: themeColor }} className="shrink-0" />
                 <div>
                   <p className="text-[8px] text-slate-400 font-bold uppercase leading-none">時間</p>
-                  <p className="text-xs font-bold text-slate-800">{event.startTime} - {event.endTime}</p>
+                  <p className="text-xs font-bold text-slate-800">{isScheduleLater(event) ? "申込のあとに決めます" : `${event.startTime} - ${event.endTime}`}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
