@@ -68,6 +68,7 @@ const SPREAD: [string, string][] = [
 const FAQ: [string, string][] = [
   ["参加者に手数料はかかりますか？", `かかりません。手数料の${FEE}%は、主催者が受け取る参加費から引かれます。`],
   ["参加費は、いつ受け取れますか？", "毎週金曜日に、登録した受け取り口座へ入ります。"],
+  ["カード会社や決済会社と、自分で契約が必要ですか？", "いりません。決済は Stripe を使っています。管理画面から受け取り口座を登録し、Stripe の本人確認がすめば使えます。"],
   ["コンビニ払いは、どのお店で払えますか？", "ファミリーマート・ローソン・ミニストップ・セイコーマートです。参加費が120円〜30万円のときに使えます。期限は申込から3日です。"],
   ["無料のイベントや、当日払いでも使えますか？", "使えます。参加費なしのイベントや、会場で受け取る形にもできます。"],
   ["スマホだけでも使えますか？", "はい。イベントを作るところから、当日のQR受付まで、スマホでできます。"],
@@ -309,6 +310,17 @@ export default function Home() {
                 <div className="code"><div><small>支払いコード</small><b>123456</b></div><div><small>確認番号</small><b>01234567890</b></div></div>
                 <div className="vbtn">お店ごとの払い方を見る</div>
               </div>
+            </div>
+          </div>
+          <div className="safe">
+            <div className="safe-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg></div>
+            <div>
+              <h3>決済は Stripe（ストライプ）だから安心</h3>
+              <p>世界中で使われている決済サービスです。参加者はカードの番号を Stripe の画面で入れるので、主催者にも絆太郎にも番号は残りません。</p>
+            </div>
+            <div>
+              <h3>決済会社との契約は、いりません</h3>
+              <p>自分でカード会社や決済会社と契約しなくても、管理画面から受け取り口座を登録するだけ。Stripe の本人確認がすめば、参加費の受け付けをはじめられます。</p>
             </div>
           </div>
           <div className="methods"><span>クレジットカード</span><span>ファミリーマート</span><span>ローソン</span><span>ミニストップ</span><span>セイコーマート</span><span>当日払い</span><span>Square・PayPay のリンク</span></div>
