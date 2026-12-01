@@ -1,1207 +1,399 @@
+// 📂 app/page.tsx
+// 📝 役割：トップページ（LP）。2026-12-01 塙さん「LPをストライプ風のデザインに一新したい」で作り直し
+//   見た目は app/home-lp.css（すべて .kzlp の中に閉じる）。画面の写真は public/lp2（手元の練習用データベースで、架空の主催者「みらい共創ラボ（見本）」のデータを撮った）
+//   一番上の講師の写真と名前は塙さん本人（12/1 塙さん「僕の写真使っていいよ」「このままでいいよ」）
+//   料金は lib/plans から。機能の言い切りは、作る前にプログラムで確かめた（コピーは全部引き継ぐ・名刺→絆リスト・領収証は主催者が出してメール・キャンセルは規定どおり自動で返金）
 import Link from "next/link";
-import Image from "next/image";
-import {
-  Activity, ArrowRight, CheckCircle2,
-  LayoutTemplate, ShieldCheck, BarChart3, Check,
-  FileSpreadsheet, QrCode, Mail, Smartphone, Users,
-  Link as LinkIcon, Share2, Copy, Terminal, ChevronRight,
-  Clock, MessageCircle, ScanLine,
-  CreditCard, ClipboardList, FileText, Printer, RotateCcw, UserPlus,
-} from "lucide-react";
-import { JetBrains_Mono } from "next/font/google";
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { SITE_URL, softwareJsonLd } from "@/lib/site";
-import { withTax, annualPrice } from "@/lib/plans";
+import { PLANS, withTax, CARD_FEE_RATE, EXTRA_ADMIN_PRICE, INCLUDED_ADMINS } from "@/lib/plans";
+import "./home-lp.css";
 
-// 年払いの書き方（10か月分で1年・lib/plans.ts）
-const annualText = (plan: "standard" | "pro") => `年払いなら ¥${withTax(annualPrice(plan)).toLocaleString("ja-JP")} / 年（2か月分おトク）`;
-
-// 正式なアドレス（www つき）。タイトルと説明は layout.tsx のもの
 export const metadata: Metadata = {
   alternates: { canonical: `${SITE_URL}/` },
 };
 
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 
-// Claude Code テーマトークン（インライン使用）
-const ORANGE = "#D97757";
-const ORANGE_BRIGHT = "#F08856";
-const ORANGE_GLOW = "#FF8E61";
+const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
+const FEE = Math.round(CARD_FEE_RATE * 100);
+const STANDARD = withTax(PLANS.standard.price);
+const PRO = withTax(PLANS.pro.price);
+const SPOT = withTax(PLANS.spot.price);
+const EXTRA = withTax(EXTRA_ADMIN_PRICE);
+
+const Check = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M5 12l5 5 9-10" /></svg>
+);
+const Bar = () => <div className="bar"><i /><i /><i /></div>;
+
+// PC の枠とスマホを重ねる
+function Duo({ pc, sp, pcAlt, spAlt }: { pc: string; sp: string; pcAlt: string; spAlt: string }) {
+  return (
+    <div className="duo">
+      <div className="frame"><Bar /><img src={`/lp2/${pc}.webp`} alt={pcAlt} width={1400} height={875} loading="lazy" /></div>
+      <div className="phone"><img src={`/lp2/${sp}.webp`} alt={spAlt} width={420} height={909} loading="lazy" /></div>
+    </div>
+  );
+}
+
+const DESIGNS: [string, string][] = [
+  ["pop", "ポップ"], ["executive", "エグゼクティブ"], ["corporate", "コーポレート"], ["editorial", "雑誌風"],
+  ["lp", "集客特化"], ["mimosa", "ミモザ"], ["claude", "ターミナル"], ["chameleon", "カメレオン"],
+];
+
+const HANDY: [string, string][] = [
+  ["事前アンケート", "申込のときに、聞きたいことを足せます。"],
+  ["お礼とアンケート", "終わったら、ひな形からまとめて送れます。集計は自動。"],
+  ["リマインド", "1週間前・前の日のご案内を、予約して送れます。"],
+  ["領収証", "ボタンひとつでPDFを作り、参加者へメールで送れます。番号は自動。"],
+  ["チケット・定員", "一般・学生など値段を分けて、定員になったら締め切り。"],
+  ["オンライン", "Zoom の案内も、受付のメールに入ります。"],
+  ["名刺スキャン", "名刺を撮ると、絆リストに入ります。"],
+  ["メルマガ", "過去の参加者へ、写真入りのお知らせを一斉に。"],
+];
+
+const SPREAD: [string, string][] = [
+  ["申込フォームだけのURL", "LINEの配信ツールなどに、申込の画面だけを組み込めます。"],
+  ["SNSで広める", "公開ページに LINE・X・Facebook のボタン。URLのコピーも。"],
+  ["検索に出す・出さない", "社内向けの研修は、検索に出さない設定に。URLを知っている人だけが見られます。"],
+  ["みんなで運営", "管理の人を招待して、受付やメールを分担できます。"],
+  ["支部・拠点ごとに", "プロなら、拠点ごとのイベントと、全体の集計を分けて見られます。"],
+  ["収支もわかる", "売上と経費を入れて、イベントごとの収支を確かめられます。"],
+  ["配信の履歴", "いつ、だれに、どのメールを送ったかが残ります。"],
+  ["使い方を聞く", "画面の右下から質問すると、使い方を答えます。"],
+];
+
+const FAQ: [string, string][] = [
+  ["参加者に手数料はかかりますか？", `かかりません。手数料の${FEE}%は、主催者が受け取る参加費から引かれます。`],
+  ["参加費は、いつ受け取れますか？", "毎週金曜日に、登録した受け取り口座へ入ります。"],
+  ["コンビニ払いは、どのお店で払えますか？", "ファミリーマート・ローソン・ミニストップ・セイコーマートです。参加費が120円〜30万円のときに使えます。期限は申込から3日です。"],
+  ["無料のイベントや、当日払いでも使えますか？", "使えます。参加費なしのイベントや、会場で受け取る形にもできます。"],
+  ["スマホだけでも使えますか？", "はい。イベントを作るところから、当日のQR受付まで、スマホでできます。"],
+  ["無料で、どこまで使えますか？", "イベント1件まで、無料でお試しいただけます。"],
+  ["パソコンが苦手でも大丈夫ですか？", "管理画面の「使い方を聞く」に質問すると、操作を答えます。写真つきの使い方のページもあります。"],
+  ["チラシも作れますか？", "入れた内容から、申込のQRつきのチラシを自動で作ります。印刷やPDFにできます。"],
+];
+
+// 受付のメールの見本に描く QR の形（飾り。読み取れる QR ではない）
+const QR_CELLS: [number, number][] = (() => {
+  const out: [number, number][] = [];
+  const finder = (x: number, y: number) => (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+    if (finder(x, y)) {
+      const fx = x % 14, fy = y % 14;
+      const ring = fx === 0 || fx === 6 || fy === 0 || fy === 6;
+      const core = fx >= 2 && fx <= 4 && fy >= 2 && fy <= 4;
+      if (ring || core) out.push([x, y]);
+    } else if (!((x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12)) && (x * 7 + y * 13 + x * y) % 3 === 0) out.push([x, y]);
+  }
+  return out;
+})();
 
 export default function Home() {
   return (
-    <div
-      className={`${mono.className} min-h-screen bg-[#0F0F0F] text-[#E8E8E8] relative overflow-x-hidden selection:bg-[#D97757]/30 selection:text-white`}
-      style={{ lineHeight: 1.6 }}
-    >
-      {/* グリッド背景 */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        aria-hidden
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(217,119,87,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(217,119,87,0.04) 1px, transparent 1px)",
-          backgroundSize: "32px 32px",
-        }}
-      />
-      {/* 上部オレンジグロー */}
-      <div
-        className="fixed left-1/2 -translate-x-1/2 -top-[200px] w-[900px] h-[400px] pointer-events-none z-0"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse at center, rgba(217,119,87,0.2), transparent 70%)",
-        }}
-      />
+    <div className={`kzlp ${inter.variable}`}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd()).replace(/</g, "\\u003c") }} />
 
-      {/* ▼ Header（ターミナル風） */}
-      <header className="sticky top-0 z-50 w-full border-b border-[#2A2A2A] bg-[#0F0F0F]/85 backdrop-blur-md">
-        <div className="container mx-auto max-w-7xl px-4 h-14 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3 cursor-pointer group">
-            <img
-              src="/icon.webp"
-              alt="絆太郎"
-              className="h-7 w-7 object-contain group-hover:rotate-6 transition-transform duration-300"
-            />
-            <span className="flex items-center gap-2 text-sm">
-              <span className="text-[#888]">$</span>
-              <span className="text-[#4ADE80]">launch</span>
-              <ChevronRight size={14} className="text-[#D97757]" />
-              <span className="text-[#F08856] font-semibold tracking-wide">
-                kizuna-taro
-              </span>
-            </span>
-          </Link>
-
-          <nav className="flex items-center gap-1 md:gap-3 text-xs md:text-sm">
-            {/* 768px 未満はログインと始めるだけ。features と contact は 1024px から（640〜850px で左の名前と重なっていた） */}
-            <Link
-              href="#features"
-              className="hidden lg:inline text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              features
-            </Link>
-            <Link
-              href="/guide"
-              className="hidden md:inline text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              guide
-            </Link>
-            <Link
-              href="/blog"
-              className="hidden md:inline text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              blog
-            </Link>
-            <Link
-              href="#pricing"
-              className="hidden md:inline text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              pricing
-            </Link>
-            <Link
-              href="/contact"
-              className="hidden lg:inline text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              contact
-            </Link>
-            <span className="hidden md:inline h-4 w-px bg-[#2A2A2A]" />
-            <Link
-              href="/login"
-              className="text-[#888] hover:text-[#F08856] transition-colors px-2"
-            >
-              login
-            </Link>
-            <Link
-              href="/register"
-              className="ml-1 inline-flex items-center gap-1.5 px-3 md:px-4 py-2 rounded-md text-white text-xs md:text-sm font-bold tracking-wide transition-all"
-              style={{
-                background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})`,
-                boxShadow:
-                  "0 4px 18px rgba(217,119,87,0.45), inset 0 1px 0 rgba(255,255,255,0.18)",
-              }}
-            >
-              ▶ start
-            </Link>
+      <header className="hero">
+        <div className="mesh" aria-hidden />
+        <div className="in">
+          <nav className="nav">
+            <Link href="/" className="logo"><img src="/icon.webp" alt="" width={30} height={30} />絆太郎</Link>
+            <div className="links"><a href="#feat">機能</a><a href="#pay">お支払い</a><a href="#price">料金</a><a href="#faq">よくある質問</a></div>
+            <Link className="pill" href="/login">ログイン ›</Link>
           </nav>
+          <div className="hgrid">
+            <div>
+              <h1>イベントの<br />準備から、<br /><span className="solid">次の出会いまで。</span></h1>
+              <p className="lead">告知ページ・申込・参加費・当日のQR受付・お礼のメール。研修やセミナーの事務を、ひとつの画面で。</p>
+              <div className="ctas">
+                <Link className="btn p" href="/register">無料ではじめる <span className="ar">›</span></Link>
+                <Link className="btn s" href="/sample-event">申込ページの見本 <span className="ar">›</span></Link>
+              </div>
+            </div>
+            <div className="shot devices">
+              <div className="frame"><Bar /><img src="/lp2/hero-pc.webp" alt="パソコンで見たイベントの公開ページ（見本の主催者）" width={1400} height={875} fetchPriority="high" /></div>
+              <div className="phone"><img src="/lp2/hero-sp.webp" alt="スマホで見た同じイベントの公開ページ" width={420} height={909} /></div>
+            </div>
+          </div>
         </div>
       </header>
 
-      <main className="relative z-10">
-        {/* 検索とAI向け：ソフトウェアの名前・説明・料金（lib/site.ts・料金は lib/plans.ts から） */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd()).replace(/</g, "\\u003c") }} />
-        {/* ▼ Hero（ターミナルウィンドウ） */}
-        <section className="pt-10 md:pt-16 pb-20 px-4">
-          <div className="container mx-auto max-w-4xl">
-            {/* ターミナル枠 */}
-            <div
-              className="rounded-xl overflow-hidden border border-[#2A2A2A]"
-              style={{
-                background: "#1A1A1A",
-                boxShadow:
-                  "0 10px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(217,119,87,0.1)",
-              }}
-            >
-              {/* ターミナルバー */}
-              <div className="flex items-center gap-2 px-4 py-2.5 border-b border-[#2A2A2A] bg-[#1E1E1E]">
-                <span className="w-3 h-3 rounded-full bg-[#FF5F57]" />
-                <span className="w-3 h-3 rounded-full bg-[#FEBC2E]" />
-                <span className="w-3 h-3 rounded-full bg-[#28C840]" />
-                <span className="flex-1 text-center text-[11px] text-[#888] tracking-wider">
-                  kizuna-taro ~ event-manager.app
-                </span>
-                <span className="text-[11px] text-[#555]">v1.0</span>
-              </div>
+      <div className="in">
+        <div className="statcard"><div className="stats">
+          <div className="stat"><b>10分</b><span>告知ページができるまで</span></div>
+          <div className="stat"><b>11種</b><span>選べるデザイン</span></div>
+          <div className="stat"><b>{FEE}%</b><span>カード・コンビニの手数料</span></div>
+          <div className="stat"><b>0円</b><span>イベント1件まで</span></div>
+        </div></div>
+      </div>
 
-              <div className="px-6 md:px-12 py-10 md:py-14">
-                {/* ブランド */}
-                <div className="text-center mb-6">
-                  <span
-                    className="inline-block px-3 py-1 text-[11px] font-semibold tracking-[0.3em] rounded-full border"
-                    style={{ color: ORANGE, borderColor: ORANGE }}
-                  >
-                    HANAHIRO CARE DESIGN WORKS
-                  </span>
-                </div>
-
-                {/* プロンプト */}
-                <div className="text-center text-xs text-[#4ADE80] mb-4">
-                  <span className="text-[#D97757]">$</span> seminar
-                  <span className="mx-1.5 text-[#D97757]">▶</span>
-                  <span className="text-[#E8E8E8]">create / manage / connect</span>
-                </div>
-
-                {/* タイトル */}
-                <h1 className="text-center font-bold tracking-tight leading-[1.15] mb-6">
-                  <div className="text-[28px] md:text-[44px] text-[#E8E8E8] mb-2">
-                    イベントシステム
-                  </div>
-                  <div
-                    className="text-[40px] md:text-[64px]"
-                    style={{
-                      background: `linear-gradient(135deg, ${ORANGE_BRIGHT}, ${ORANGE_GLOW})`,
-                      WebkitBackgroundClip: "text",
-                      backgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                    }}
-                  >
-                    絆 太 郎
-                  </div>
-                </h1>
-
-                <p className="text-center text-[13px] md:text-[15px] text-[#888] mb-2 leading-relaxed">
-                  募集から当日、終了後の心のこもったフォローまで
-                </p>
-                <p className="text-center text-[13px] md:text-[15px] text-[#888] mb-10 leading-relaxed">
-                  告知ページ・申込フォーム・アンケート・名簿・メール配信を
-                  <span className="text-[#E8E8E8] font-semibold mx-1">
-                    一本で完結
-                  </span>
-                </p>
-
-                {/* CTA */}
-                <div className="flex justify-center mb-10">
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center gap-2 px-8 py-4 rounded-lg text-white font-bold tracking-wide transition-all hover:-translate-y-0.5"
-                    style={{
-                      background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})`,
-                      boxShadow:
-                        "0 4px 20px rgba(217,119,87,0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
-                    }}
-                  >
-                    ▶ まずは無料で試す
-                  </Link>
-                </div>
-
-                {/* スタックチップ */}
-                <div className="flex flex-wrap justify-center gap-2">
-                  {[
-                    "想いが伝わる案内",
-                    "笑顔で迎える受付",
-                    "次に繋がる名簿",
-                  ].map((t) => (
-                    <span
-                      key={t}
-                      className="inline-flex items-center gap-1.5 text-[11px] tracking-wider text-[#888] px-3 py-1 rounded-full border border-[#333]"
-                    >
-                      <Check size={11} className="text-[#4ADE80]" />
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
+      <section className="blk" id="easy">
+        <div className="in">
+          <div className="feat">
+            <div className="txt">
+              <div className="eyebrow">かんたん</div>
+              <h3>イベント名と日時を入れたら、<br />もう告知ページです。</h3>
+              <p>入れるのは、ふだん案内の紙に書いていることだけ。保存すると、申込ができるページのURLが出ます。</p>
+              <ol className="steps">
+                <li><div><b>名前・日時・場所を入れる</b><span>定員やチケットの値段も、ここで。</span></div></li>
+                <li><div><b>デザインを選ぶ</b><span>11種から、ひと押しで着せ替え。</span></div></li>
+                <li><div><b>URL を配る</b><span>LINE・メール・SNS へ。チラシとQRも自動でできます。</span></div></li>
+              </ol>
+              <div className="both"><span>パソコンでも</span><span>スマホでも</span></div>
             </div>
-
-            {/* バージョン情報 */}
-            <p className="text-center text-[11px] text-[#555] tracking-widest mt-4">
-              v1.0 · powered by Hanahiro Inc. · 2026
-            </p>
+            <Duo pc="new-pc" sp="new-sp" pcAlt="パソコンでイベントを作る画面" spAlt="スマホでイベントを作る画面" />
           </div>
-        </section>
-
-        {/* ▼ Before / After */}
-        <Section
-          title="EXPERIENCE / 日常のワンシーン"
-          heading={
-            <>
-              「イベント準備」の時間を、<br className="sm:hidden" />
-              <span style={{ color: ORANGE_BRIGHT }}>「企画」</span>の時間へ
-            </>
-          }
-          subtitle="名簿の印刷、エクセルへの転記、メール送信…そんな『作業』からあなたを解放します"
-        >
-          <div className="grid md:grid-cols-2 gap-8">
-            <DarkImageCard
-              src="/image_12.png"
-              alt="カフェでスマホでイベント管理"
-              label={
-                <>
-                  <Smartphone size={14} /> 外出先でもスマホで完結
-                </>
-              }
-              title="移動中も、リアルタイムで確認"
-              body="申し込み状況は、カフェでも電車でも、スマホからリアルタイムでチェック。急な問い合わせにも、その場ですぐに対応できます。"
-            />
-            <DarkImageCard
-              src="/image_13.png"
-              alt="PCでイベント準備"
-              label={
-                <>
-                  <Mail size={14} /> 面倒な作業を効率化
-                </>
-              }
-              title="メール配信も、手軽にお任せ"
-              body="受付のメールは、申込のたびに自動で届きます。1週間前・前日のリマインドは予約しておけます。お礼と事後アンケートのメールも、ひな形から送れます。"
-            />
-          </div>
-        </Section>
-
-        {/* ▼ Demo / Dashboard */}
-        <Section
-          title="DEMO / ダッシュボード"
-          heading={
-            <>
-              イベント管理の<br className="md:hidden" />
-              <span style={{ color: ORANGE_BRIGHT }}>「面倒」をゼロにする</span>
-            </>
-          }
-          subtitle="告知ページの作成から、当日のQR受付まで。専門知識なしで、誰でも美しいイベントページが作れます。"
-        >
-          <div
-            className="relative mx-auto max-w-4xl rounded-xl border border-[#2A2A2A] p-2 md:p-3"
-            style={{
-              background: "#1A1A1A",
-              boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-            }}
-          >
-            <div className="aspect-[16/9] rounded-lg overflow-hidden relative bg-[#0F0F0F] border border-[#2A2A2A]">
-              <Image src="/lp/dashboard.webp" alt="管理画面のトップ。イベントごとのカードから、参加者リスト・結果・まとめ・チラシなどを開ける" fill className="object-cover object-top" />
+          <div className="feat rev">
+            <Duo pc="theme-pc" sp="theme-sp" pcAlt="デザインを選ぶ画面" spAlt="スマホでデザインを選ぶ画面" />
+            <div className="txt">
+              <div className="eyebrow">次のイベントも</div>
+              <h3>前のイベントをコピーして、<br />日付を変えるだけ。</h3>
+              <p>毎月の定例会や、同じ内容の研修の2回目は、コピーのボタンから。講師・質問・チケットもそのまま引き継ぎます。</p>
             </div>
           </div>
-        </Section>
+        </div>
+      </section>
 
-        {/* ▼ Mobile First */}
-        <Section
-          title="MOBILE / 親指ひとつで完了"
-          heading={
-            <>
-              ポケットから出して<br />
-              <span style={{ color: ORANGE_BRIGHT }}>親指ひとつ</span>で完了
-            </>
-          }
-          subtitle="申し込み状況の確認も、当日のQR受付も、PCを開く必要はありません。"
-        >
-          <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-center max-w-6xl mx-auto">
-            <div className="space-y-4">
-              <FeatureRow
-                icon={<Activity size={18} />}
-                title="リアルタイム状況確認"
-                desc="申し込み通知もスマホに届きます"
-              />
-              <FeatureRow
-                icon={<QrCode size={18} />}
-                title="QRコード受付"
-                desc="専用アプリ不要。リーダーで読み取るだけ"
-              />
-              <FeatureRow
-                icon={<Mail size={18} />}
-                title="メール配信もスマホで"
-                desc="移動中でも告知・リマインドが送れる"
-              />
+      <section className="blk tint" id="feat">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">ひとつの流れで</div>
+            <h2>募集、当日、そのあと。<br />手作業をまるごと置きかえます。</h2>
+          </div>
+          <div className="flow">
+            <div className="flowcard" style={{ ["--g" as string]: "linear-gradient(90deg,#635bff,#a960ee)" }}>
+              <div className="ic" style={{ background: "#efeeff", color: "var(--violet)" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M4 4h16v16H4z" /><path d="M4 9h16" /></svg></div>
+              <h3>告知と申込</h3><p>デザインを選んで、聞きたいことを足すだけ。URLはすぐに出ます。</p>
             </div>
-
-            <div className="flex justify-center">
-              <div className="relative">
-                <div
-                  className="relative mx-auto border-[#1A1A1A] bg-[#0F0F0F] border-[14px] rounded-[2.5rem] h-[560px] w-[280px]"
-                  style={{
-                    boxShadow:
-                      "0 20px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(217,119,87,0.2)",
-                  }}
-                >
-                  <div className="h-[32px] w-[3px] bg-[#1A1A1A] absolute -start-[17px] top-[72px] rounded-s-lg" />
-                  <div className="h-[46px] w-[3px] bg-[#1A1A1A] absolute -start-[17px] top-[124px] rounded-s-lg" />
-                  <div className="h-[46px] w-[3px] bg-[#1A1A1A] absolute -start-[17px] top-[178px] rounded-s-lg" />
-                  <div className="h-[64px] w-[3px] bg-[#1A1A1A] absolute -end-[17px] top-[142px] rounded-e-lg" />
-                  <div className="rounded-[2rem] overflow-hidden w-full h-full bg-white relative">
-                    {/* 告知ページ（スマホ）を上から下までゆっくり動かして見せる（動画の代わり・動きを減らす設定の人には止める） */}
-                    <img
-                      src="/lp/event-scroll.webp"
-                      alt="スマホで見た告知ページ。日時・会場・参加費・講師紹介・申込のボタン"
-                      className="lp-phone-scroll absolute left-0 top-0 w-full h-auto"
-                    />
-                    <style>{`@keyframes lpPhoneScroll { 0%, 8% { transform: translateY(0); } 46%, 56% { transform: translateY(calc(-100% + 532px)); } 94%, 100% { transform: translateY(0); } } .lp-phone-scroll { animation: lpPhoneScroll 28s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .lp-phone-scroll { animation: none; } }`}</style>
-                  </div>
-                </div>
-                <div
-                  className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full blur-3xl"
-                  style={{
-                    background:
-                      "radial-gradient(circle, rgba(217,119,87,0.35), transparent 70%)",
-                  }}
-                />
-              </div>
+            <div className="flowcard" style={{ ["--g" as string]: "linear-gradient(90deg,#00d4ff,#635bff)" }}>
+              <div className="ic" style={{ background: "#e0f8ff", color: "#0091c7" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" /></svg></div>
+              <h3>当日のQR受付</h3><p>受付のメールのQRを、スマホで読むだけ。専用のアプリはいりません。</p>
+            </div>
+            <div className="flowcard" style={{ ["--g" as string]: "linear-gradient(90deg,#ff5996,#ffb84d)" }}>
+              <div className="ic" style={{ background: "#ffe8f1", color: "#e0336f" }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2" /></svg></div>
+              <h3>名簿とお礼</h3><p>参加した人は「絆リスト」に残ります。お礼とアンケートも、ひな形から。</p>
             </div>
           </div>
-        </Section>
 
-        {/* ▼ Features (zigzag) */}
-        <section id="features" className="py-20 md:py-28 px-4">
-          <div className="container mx-auto max-w-6xl space-y-20 md:space-y-28">
-            {/* 写真は架空の主催者「ひだまりケア勉強会（見本）」のデータで撮った今の画面（public/lp・使い方のページ /guide と同じ撮り方） */}
-            <ZigzagFeature
-              icon={<LayoutTemplate size={22} />}
-              label="01 / TEMPLATES"
-              title={
-                <>
-                  デザイン作成は不要<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>テーマを選ぶだけ</span>
-                </>
-              }
-              body="医療・福祉向け、ポップ、雑誌風のエディトリアル、黒と金のエグゼクティブなど。イベントの雰囲気に合わせて、管理画面からワンクリックでデザインを着せ替えられます。スマホでもパソコンでも読みやすく表示されます。"
-              bullets={["全11種テンプレート", "1クリック切替"]}
-              image="/lp/templates.webp"
-              imageAlt="4つのデザインで表示した告知ページ（スマホ）"
-            />
-            <ZigzagFeature
-              reverse
-              icon={<CreditCard size={22} />}
-              label="02 / FORM & PAYMENT"
-              title={
-                <>
-                  申込フォームと、<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>参加費のお支払い</span>
-                </>
-              }
-              body="職種や所属、懇親会の出欠など、聞きたいことを自由に足せます。参加費は、当日払い・事前払い・カード決済から選べます。事前払いでは、Square・PayPayなどお使いの決済のリンクや振込先を、申込の完了画面と受付のメールでご案内します。"
-              bullets={["払い方は3通り", "キャンセル・返金の決まりも表示"]}
-              image="/lp/form-payment.webp"
-              imageAlt="申込フォームのお支払い・キャンセルの案内と、申込完了画面の参加証QRコードとお支払いのお願い"
-            />
-            <ZigzagFeature
-              icon={<ClipboardList size={22} />}
-              label="03 / SURVEY"
-              title={
-                <>
-                  事前アンケートも、<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>事後アンケートも</span>
-                </>
-              }
-              body="申込のあとに、聞いておきたいことを集められます。終わりには会場のスクリーンにQRコードを映して、その場でスマホから答えてもらえます。満足度と質問ごとの答えは、自動で集計されます。"
-              bullets={["事前/事後アンケート対応", "スクリーンのQRで回答", "CSV出力"]}
-              image="/lp/survey.webp"
-              imageAlt="会場に映すアンケートのQRコードと、スマホで答える事後アンケート"
-            />
-            <ZigzagFeature
-              reverse
-              icon={<FileText size={22} />}
-              label="04 / REPORT"
-              title={
-                <>
-                  1回のイベントを、<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>1枚のまとめに</span>
-                </>
-              }
-              body="申込・出席・お支払い・送ったメール・事前と事後のアンケートを、1枚にまとめます。印刷やPDFでの保存ができるので、振り返りや報告書にそのまま使えます。"
-              bullets={["印刷・PDF保存", "参加者とアンケートのCSV"]}
-              image="/lp/report.webp"
-              imageAlt="イベントのまとめ。申込・出席・アンケートの数とチケットごとの内訳"
-            />
-            <ZigzagFeature
-              icon={<Users size={22} />}
-              label="05 / CRM"
-              title={
-                <>
-                  そのデータ、<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>使い捨てていませんか？</span>
-                </>
-              }
-              body="Googleフォームでイベントごとにバラバラに管理するのは、もう終わり。全てのイベントの参加者データが自動で一箇所に蓄積され、「あのイベントに来た人」をすぐに検索できます。"
-              bullets={["全イベント横断検索", "絆リストとして蓄積"]}
-              image="/lp/kizuna.webp"
-              imageAlt="絆リスト。これまでの参加者の名簿と、案内のメールを作る画面"
-            />
-            <ZigzagFeature
-              reverse
-              icon={<BarChart3 size={22} />}
-              label="06 / ANALYTICS"
-              title={
-                <>
-                  イベントの状況を<br />
-                  <span style={{ color: ORANGE_BRIGHT }}>一目で把握</span>
-                </>
-              }
-              body="告知ページを見た数、申込率、出席率、リピーター率などを、イベントごと・月ごとにグラフで確かめられます。次の企画づくりの手がかりになります。"
-              bullets={["イベント別・月別のグラフ", "リピーター率"]}
-              image="/lp/analytics.webp"
-              imageAlt="分析の画面。ページを見た数・申込率・出席率・リピーター率とグラフ"
-            />
+          <div style={{ textAlign: "center", maxWidth: 640, margin: "96px auto 0" }}>
+            <div className="eyebrow">デザイン</div>
+            <h3 style={{ fontSize: "clamp(24px,3vw,32px)", lineHeight: 1.35 }}>作るのではなく、選ぶだけ。</h3>
+            <p>経営セミナーから親子の工作教室まで。イベントに合う見た目を11種から選べます。</p>
           </div>
-        </section>
+          <div className="strip"><div className="track">
+            {[0, 1].map((round) => DESIGNS.map(([k, name]) => (
+              <figure key={`${round}-${k}`} aria-hidden={round === 1 ? true : undefined}>
+                <div className="phone"><img src={`/lp2/d-${k}.webp`} alt={round === 0 ? `${name}のデザイン（見本のイベント）` : ""} width={400} height={866} loading="lazy" /></div>
+                <figcaption>{name}</figcaption>
+              </figure>
+            )))}
+          </div></div>
 
-        {/* ▼ Comparison（ターミナル風テーブル） */}
-        <Section
-          title="COST / 比較"
-          heading={
-            <>
-              「制作会社」への外注を、<br className="sm:hidden" />
-              <span style={{ color: ORANGE_BRIGHT }}>過去の習慣に</span>
-            </>
-          }
-          subtitle="1回きりのイベントに、数十万円をかける必要はありません。プロの品質を、あなたの手で、わずか10分で。"
-        >
-          <div
-            className="rounded-xl border border-[#2A2A2A] overflow-hidden"
-            style={{ background: "#1A1A1A" }}
-          >
-            <div className="overflow-x-auto custom-scrollbar">
-              <table className="w-full min-w-[640px] text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-[#2A2A2A] bg-[#1E1E1E]">
-                    <th className="p-5 text-[11px] font-bold text-[#F08856] uppercase tracking-widest">
-                      method
-                    </th>
-                    <th className="p-5 text-[11px] font-bold text-[#F08856] uppercase tracking-widest">
-                      cost
-                    </th>
-                    <th className="p-5 text-[11px] font-bold text-[#F08856] uppercase tracking-widest text-center">
-                      time
-                    </th>
-                    <th className="p-5 text-[11px] font-bold text-[#F08856] uppercase tracking-widest text-center">
-                      quality
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="text-[#888]">
-                  <tr className="border-b border-[#2A2A2A]">
-                    <td className="p-5 text-[#E8E8E8] font-semibold whitespace-nowrap">
-                      制作会社
-                    </td>
-                    <td className="p-5 whitespace-nowrap">¥300,000〜1,000,000+</td>
-                    <td className="p-5 text-center text-xs whitespace-nowrap">1〜2ヶ月</td>
-                    <td className="p-5 text-center whitespace-nowrap">
-                      <span className="px-3 py-1 bg-[#1E1E1E] border border-[#333] rounded-full text-[10px] font-bold">
-                        最高品質
-                      </span>
-                    </td>
-                  </tr>
-                  <tr className="border-b border-[#2A2A2A]">
-                    <td className="p-5 text-[#E8E8E8] font-semibold whitespace-nowrap">
-                      フリーランス
-                    </td>
-                    <td className="p-5 whitespace-nowrap">¥100,000〜300,000</td>
-                    <td className="p-5 text-center text-xs whitespace-nowrap">
-                      2週間〜1ヶ月
-                    </td>
-                    <td className="p-5 text-center whitespace-nowrap">
-                      <span className="px-3 py-1 bg-[#1E1E1E] border border-[#333] rounded-full text-[10px] font-bold">
-                        バラつき
-                      </span>
-                    </td>
-                  </tr>
-                  <tr
-                    style={{
-                      background: "rgba(217,119,87,0.06)",
-                      borderLeft: `3px solid ${ORANGE}`,
-                    }}
-                  >
-                    <td className="p-5 whitespace-nowrap">
-                      <div className="flex items-center gap-2.5">
-                        <img src="/icon.webp" alt="絆太郎" className="h-7 w-7 object-contain" />
-                        <span
-                          className="text-xl font-bold tracking-tight"
-                          style={{
-                            background: `linear-gradient(135deg, ${ORANGE_BRIGHT}, ${ORANGE_GLOW})`,
-                            WebkitBackgroundClip: "text",
-                            backgroundClip: "text",
-                            WebkitTextFillColor: "transparent",
-                          }}
-                        >
-                          絆太郎
-                        </span>
-                      </div>
-                    </td>
-                    <td className="p-5 whitespace-nowrap">
-                      <span
-                        className="text-2xl font-bold"
-                        style={{
-                          background: `linear-gradient(135deg, ${ORANGE_BRIGHT}, ${ORANGE_GLOW})`,
-                          WebkitBackgroundClip: "text",
-                          backgroundClip: "text",
-                          WebkitTextFillColor: "transparent",
-                        }}
-                      >
-                        ¥3,300
-                      </span>
-                      <span className="text-xs text-[#888] ml-1">〜/月</span>
-                    </td>
-                    <td className="p-5 text-center whitespace-nowrap">
-                      <span className="text-base font-bold text-[#F08856]">
-                        わずか 10分
-                      </span>
-                    </td>
-                    <td className="p-5 text-center whitespace-nowrap">
-                      <span
-                        className="inline-block px-3 py-1 rounded-full text-[10px] font-bold text-white"
-                        style={{
-                          background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})`,
-                        }}
-                      >
-                        プロ品質 (再利用可)
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+          <div className="feat">
+            <div className="txt">
+              <div className="eyebrow">管理画面</div>
+              <h3>すべてのイベントを、<br />ひとつの画面で。</h3>
+              <p>申込の人数、QR、チラシ、名簿のダウンロード、公開ページ。イベントごとのボタンから、すぐに開けます。</p>
+              <ul><li>スマホでも同じことができる</li><li>わからないときは「使い方を聞く」に質問</li><li>管理の人を招待して、みんなで運営</li></ul>
+            </div>
+            <Duo pc="dash-pc" sp="dash-sp" pcAlt="管理画面のイベントの一覧" spAlt="スマホで見た管理画面" />
+          </div>
+          <div className="feat rev">
+            <Duo pc="list-pc" sp="list-sp" pcAlt="参加者・受付の画面" spAlt="スマホで見た参加者・受付の画面" />
+            <div className="txt">
+              <div className="eyebrow">当日の受付</div>
+              <h3>名簿の紙も、<br />受付の行列もなくなる。</h3>
+              <p>参加者に届いたQRを、スマホのカメラで読むだけ。だれが来たか、支払いが済んだかが、その場でわかります。</p>
+              <ul><li>受付表は全画面にもできる</li><li>来た人・まだの人へ、まとめてメール</li><li>名簿は CSV でも出せる</li></ul>
             </div>
           </div>
-          <div className="md:hidden text-center mt-4 text-[10px] text-[#555] tracking-widest">
-            ← swipe to compare →
-          </div>
-        </Section>
-
-        {/* ▼ 3 Points */}
-        <Section
-          title="STRENGTH / 絆太郎の強み"
-          heading={
-            <>
-              「絆太郎」の<br className="sm:hidden" />
-              導入メリットと強み
-            </>
-          }
-          subtitle=""
-        >
-          <div className="grid md:grid-cols-3 gap-6">
-            <PointCard
-              num="01"
-              title="プロの「型」を自社資産に"
-              body="100万円クラスの制作会社が設計する「成果の出る構成」をシステム化。一度導入すれば、高品質なテンプレートがあなたの強力な「自社資産」に変わります。"
-            />
-            <PointCard
-              num="02"
-              title="10分のデータ入力で完成"
-              body="2回目以降は、新しいイベント情報を流し込むだけ。これまで数週間かかっていた外注とのやり取りが、わずか10分ほどの「データ入力」に置き換わります。"
-            />
-            <PointCard
-              num="03"
-              title="浮いた予算を次なる企画へ"
-              body="開催のたびに消費されていた数十万円の外注費はもう不要。その予算を広告やコンテンツの質向上に回し、イベントの成功率をさらに高めましょう。"
-            />
-          </div>
-        </Section>
-
-        {/* ▼ Bento Grid */}
-        <Section
-          title="FEATURES / 細かい機能"
-          heading={
-            <>
-              細かい機能も、<br className="sm:hidden" />
-              <span style={{ color: ORANGE_BRIGHT }}>妥協しません</span>
-            </>
-          }
-          subtitle="イベント成功に必要な機能を搭載しています"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <BentoCard icon={<QrCode size={22} />} title="QRチェックイン" body="受付アプリ不要。参加証のQRコードをリーダーで読み取るだけで受付完了" />
-            <BentoCard icon={<FileSpreadsheet size={22} />} title="CSV一括出力" body="参加者データをExcelやスプレッドシートで扱える形式で出力" />
-            <BentoCard icon={<ShieldCheck size={22} />} title="セキュリティ" body="ログインはGoogleの認証基盤（Firebase）。参加者のデータは会社ごとに分けて管理します" />
-            <BentoCard icon={<Smartphone size={22} />} title="完全レスポンシブ" body="PC、タブレット、スマホ。どんなデバイスからでも美しく表示" />
-            <BentoCard icon={<Mail size={22} />} title="リッチな自動返信" body="申し込み完了時に、参加証QRコード付きのメールを自動送信" />
-            <BentoCard icon={<Mail size={22} />} title="スマートなメール配信" body="蓄積された顧客リストから、ターゲットを絞って一斉送信" />
-            <BentoCard icon={<Clock size={22} />} title="メールの予約配信" body="日時を決めて送信予約。送る前なら取り消せて、送ったメールは配信履歴で確かめられます" />
-            <BentoCard icon={<LinkIcon size={22} />} title="URL即時発行" body="イベントを作成した瞬間に公開URLを発行。ワンクリックでコピー" />
-            <BentoCard icon={<MessageCircle size={22} />} title="フォームだけのページ" body="案内文を省いた申し込みフォームだけのページ。Lステップのボタンに貼れば、LINEの中で申し込めます" />
-            <BentoCard icon={<Share2 size={22} />} title="SNSシェア対応" body="LINEやXにURLを貼るだけで、美しいOGPカードが自動表示" />
-            <BentoCard icon={<Copy size={22} />} title="イベント複製" body="定例会や定期セミナーは「コピーして作成」すれば5秒で準備完了" />
-            <BentoCard icon={<ScanLine size={22} />} title="名刺スキャン" body="交流会でいただいた名刺を撮影するだけで、文字を読み取って顧客リストに登録" />
-            <BentoCard icon={<Printer size={22} />} title="チラシ作成" body="イベントの内容からA4のチラシを作成。申込ページのQRコード入りで、印刷もPDF保存もできます" />
-            <BentoCard icon={<RotateCcw size={22} />} title="キャンセル・返金の決まり" body="「7日前まで全額」などの決まりを申込フォームに表示。参加者は受付のメールから取り消せます" />
-            <BentoCard icon={<UserPlus size={22} />} title="スタッフの招待" body="スタッフをメールで招待して、管理画面を一緒に使えます" />
-          </div>
-          <div className="mt-10 text-center">
-            <Link
-              href="/guide"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-[#D97757]/60 text-[#F08856] text-sm font-bold hover:bg-[#D97757]/10 transition-colors"
-            >
-              できること・使い方を画面の写真で見る <ArrowRight size={16} />
-            </Link>
-          </div>
-        </Section>
-
-        {/* ▼ Pricing */}
-        <section id="pricing" className="py-20 md:py-28 px-4">
-          <div className="container mx-auto max-w-7xl">
-            <div className="text-center mb-14">
-              <div
-                className="inline-block px-3 py-1 mb-4 text-[11px] font-semibold tracking-[0.3em] rounded-full border"
-                style={{ color: ORANGE, borderColor: ORANGE }}
-              >
-                PRICING
-              </div>
-              <h2 className="text-3xl md:text-4xl font-bold text-[#E8E8E8] mb-4 tracking-tight">
-                選べる3つの「絆」プラン
-              </h2>
-              <p className="text-[#888] text-sm md:text-base leading-relaxed">
-                単発の事務作業から、顧客を資産に変えるマーケティングまで。<br />
-                あなたの成長に合わせて、最適なプランを選べます。
-              </p>
+          <div className="feat">
+            <div className="fwrap"><div className="frame"><Bar /><img src="/lp2/analytics-pc.webp" alt="分析の画面" width={1400} height={875} loading="lazy" /></div><div className="fchip"><span>リピーター率</span><b>グラフで</b></div></div>
+            <div className="txt">
+              <div className="eyebrow">分析</div>
+              <h3>次の企画の手がかりが、<br />グラフで見える。</h3>
+              <p>ページを見た数、申込率、出席率、リピーター率。イベントごと・月ごとに確かめられます。</p>
+              <ul><li>アンケートは自動で集計</li><li>1回のイベントを1枚のまとめに</li></ul>
             </div>
-
-            <div className="grid lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-              {/* スポット */}
-              <PricingCard
-                badge="SPOT"
-                name="スポット利用"
-                price="¥5,500"
-                priceUnit="/ 1イベント (税込)"
-                desc="まずは一度試したい方に。事務作業を自動化し、当日の運営をスマートにします。"
-                features={[
-                  { text: "当該イベントの参加者管理" },
-                  { text: "当日QR受付・名簿作成" },
-                  { text: "リマインド・御礼メール送信" },
-                  { text: "アンケート集計・分析" },
-                  { text: "過去データの蓄積・活用", disabled: true },
-                ]}
-                ctaText="まずは1回使ってみる"
-              />
-              {/* スタンダード（推奨） */}
-              <PricingCard
-                badge="RECOMMENDED"
-                name="スタンダード"
-                price="¥3,300"
-                priceUnit="/ 月額 (税込)"
-                annual={annualText("standard")}
-                desc="出会いを「資産」に変える。過去すべての参加者データを一元管理し、継続的な関係を築けます。"
-                features={[
-                  { text: "全イベントの名簿を絆リスト化" },
-                  { text: "過去の参加者へ一斉メール" },
-                  { text: "開催数・登録数 無制限" },
-                  { text: "CRM機能フル開放" },
-                  { text: "リピート率の自動集計" },
-                  { text: "管理の人3人まで（4人目から1人 月550円）" },
-                ]}
-                ctaText="絆を資産に変える"
-                highlight
-              />
-              {/* プロ */}
-              <PricingCard
-                badge="PROFESSIONAL"
-                name="プロプラン"
-                price="¥11,000"
-                priceUnit="/ 月額 (税込)"
-                annual={annualText("pro")}
-                desc="支部や拠点が複数ある法人に。拠点ごとのイベントと集計を、一つの画面で。"
-                features={[
-                  { text: "支部・拠点を増やせる" },
-                  { text: "拠点ごと・全体の集計" },
-                  { text: "管理の人は何人でも" },
-                  { text: "優先カスタマーサポート" },
-                  { text: "スタンダードの全機能" },
-                ]}
-                ctaText="複数の拠点で使う"
-              />
-            </div>
-            <p className="text-center text-xs text-[#888] mt-8">
-              まずはフリー（イベント1件まで）でお試しいただけます。
-            </p>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
-      {/* ▼ Footer */}
-      <footer className="border-t border-[#2A2A2A] py-12 px-4 relative z-10">
-        <div className="container mx-auto max-w-6xl">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-            <FooterCol
-              title="Product"
-              items={[
-                { label: "機能一覧", href: "#features" },
-                { label: "料金プラン", href: "#pricing" },
-                { label: "ブログ", href: "/blog" },
-                { label: "導入事例 (Coming Soon)", href: "#", disabled: true },
-              ]}
-            />
-            <FooterCol
-              title="Support"
-              items={[
-                { label: "使い方のページ", href: "/guide" },
-                { label: "申込ページの見本", href: "/sample-event" },
-                { label: "お問い合わせ", href: "/contact" },
-                { label: "APIドキュメント", href: "#", disabled: true },
-              ]}
-            />
-            <FooterCol
-              title="Legal"
-              items={[
-                { label: "利用規約", href: "/terms" },
-                { label: "プライバシーポリシー", href: "/privacy" },
-                { label: "特定商取引法", href: "/legal" },
-              ]}
-            />
+      <section className="blk">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">参加する人にも</div>
+            <h2>申込は、スマホで1分。<br />会員登録もいりません。</h2>
+            <p>名前とメールアドレスを入れるだけ。申込のすぐあとに、QRつきの受付のメールが届きます。</p>
+          </div>
+          <div className="trio">
+            <div><div className="phone"><img src="/lp2/u-apply.webp" alt="スマホで申し込む画面" width={420} height={909} loading="lazy" /></div><h3>申し込む</h3><p>チケットを選んで、名前とメール。聞きたいことは主催者が足せます。</p></div>
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <img src="/icon.webp" alt="絆太郎" className="h-6 w-6 object-contain" />
-                <span className="text-[#F08856] font-bold text-base">絆太郎</span>
+              <div className="phone"><div className="mail" aria-label="参加者に届く受付のメール（見本）">
+                <div className="mh"><b>みらい共創ラボ（見本）</b><span>【受付完了】はじめての生成AI活用講座</span></div>
+                <div className="mb">
+                  <div className="band"><small>みらい共創ラボ（見本）</small><b>はじめての生成AI活用講座</b></div>
+                  佐藤 美咲 様<br />お申し込みありがとうございます。当日は、このQRを受付でお見せください。
+                  <svg className="qr" viewBox="0 0 21 21" shapeRendering="crispEdges" aria-hidden>{QR_CELLS.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#111" />)}</svg>
+                  <div className="t"><div><span>日時</span>1月23日（土）14:00</div><div><span>会場</span>みらいホール 会議室A</div><div><span>チケット</span>一般</div></div>
+                </div>
+              </div></div>
+              <h3>QRが届く</h3><p>当日は、受付でこのQRを見せるだけ。紙の受講票はいりません。</p>
+            </div>
+            <div><div className="phone"><img src="/lp2/u-cancel.webp" alt="キャンセルの画面" width={420} height={909} loading="lazy" /></div><h3>キャンセルも自分で</h3><p>メールのリンクから手続きできます。返金は、キャンセル規定に合わせて自動で。</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="blk soft">
+        <div className="in">
+          <div className="feat">
+            <div className="txt">
+              <div className="eyebrow">終わったら</div>
+              <h3>1回のイベントを、<br />1枚のまとめに。</h3>
+              <p>申込と出席の数、チケットごとの金額、申込が入った日の流れ、送ったメール、アンケートの答え。報告に使える1枚が、自動でできます。</p>
+              <ul><li>印刷・PDFで保存</li><li>参加者とアンケートは CSV でも</li><li>上の人への報告や、次の企画の会議に</li></ul>
+            </div>
+            <div className="report"><img src="/lp2/report.webp" alt="イベントのまとめの画面（見本）" width={1100} height={1192} loading="lazy" /></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="blk">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">あると助かる</div>
+            <h2>イベントの事務で、<br />困るところは先回り。</h2>
+          </div>
+          <div className="grid">
+            <div className="cell big">
+              <div>
+                <div className="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z" /></svg></div>
+                <h3>チラシも自動で</h3><p>入れた内容から、印刷できるチラシを作ります。申込のQRつき。PDFにして配れます。</p>
               </div>
-              <p className="text-[11px] text-[#555] leading-relaxed tracking-wide">
-                Produced by<br />
-                <span className="text-[#888] font-semibold">Hanahiro Inc.</span>
-                <br />
-                CARE DESIGN WORKS
-              </p>
+              <img src="/lp2/flyer.webp" alt="自動で作ったチラシ（見本）" width={640} height={885} loading="lazy" />
+            </div>
+            {HANDY.map(([h, p]) => <div className="cell" key={h}><div className="ic"><Check /></div><h3>{h}</h3><p>{p}</p></div>)}
+          </div>
+          <div className="sec-h" style={{ marginTop: 72 }}>
+            <div className="eyebrow">広げる・まわす</div>
+            <h2>集客も運営も、<br />この中で。</h2>
+          </div>
+          <div className="grid">
+            {SPREAD.map(([h, p]) => <div className="cell" key={h}><div className="ic"><Check /></div><h3>{h}</h3><p>{p}</p></div>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="blk dark" id="pay">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">参加費のお支払い</div>
+            <h2>カードもコンビニ払いも使える。</h2>
+            <p>申込のときに参加費をいただけます。受け取りは毎週金曜日。参加者から手数料はいただきません。</p>
+          </div>
+          <div className="paywrap">
+            <div><div className="paygrid">
+              <div className="paycard"><b>{FEE}%</b><p>手数料はこれだけ。決済の手数料も含みます。3,000円なら{Math.floor(3000 * CARD_FEE_RATE)}円です。</p></div>
+              <div className="paycard"><b>3日</b><p>コンビニ払いの期限。前の日の朝に、主催者の名前でお知らせが届きます。</p></div>
+              <div className="paycard"><b>自動</b><p>払われたら受付のメールとQRが届きます。期限切れは自動で取り消し。</p></div>
+            </div></div>
+            <div className="voucher" aria-label="参加者に届くお支払いのご案内（見本）">
+              <div className="vh"><small>みらい共創ラボ（見本）</small><b>はじめての生成AI活用講座</b></div>
+              <div className="vb">
+                <div className="row"><span>参加費</span><b>3,000円</b></div>
+                <div className="row"><span>お支払い期限</span><b style={{ color: "var(--violet)" }}>1月20日（水）23:59</b></div>
+                <div className="code"><div><small>支払いコード</small><b>123456</b></div><div><small>確認番号</small><b>01234567890</b></div></div>
+                <div className="vbtn">お店ごとの払い方を見る</div>
+              </div>
             </div>
           </div>
+          <div className="methods"><span>クレジットカード</span><span>ファミリーマート</span><span>ローソン</span><span>ミニストップ</span><span>セイコーマート</span><span>当日払い</span><span>Square・PayPay のリンク</span></div>
+        </div>
+      </section>
 
-          <div className="pt-6 border-t border-[#1E1E1E] flex flex-col md:flex-row justify-between items-center gap-3">
-            <p className="text-[11px] text-[#555] tracking-wider">
-              © {new Date().getFullYear()} Hanahiro Inc. CARE DESIGN WORKS. All rights reserved.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {["POWERED BY", "Next.js", "Firebase", "Stripe", "Resend"].map((s, i) => (
-                <span
-                  key={s}
-                  className={`text-[10px] tracking-widest px-2.5 py-1 rounded-full border ${
-                    i === 0
-                      ? "text-[#F08856] border-[#F08856]"
-                      : "text-[#888] border-[#333]"
-                  }`}
-                >
-                  {s}
-                </span>
-              ))}
+      <section className="blk soft" id="faq">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">よくある質問</div>
+            <h2>はじめる前に。</h2>
+          </div>
+          <div className="faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </div>
+      </section>
+
+      <section className="blk">
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">くらべる</div>
+            <h2>1回のイベントに、<br />数十万円はいりません。</h2>
+          </div>
+          <div className="tbl">
+            <table>
+              <thead><tr><th>頼む先</th><th>できるまで</th><th>費用</th><th>次のイベント</th></tr></thead>
+              <tbody>
+                <tr><td>制作会社</td><td>1〜2か月</td><td className="num">数十万円</td><td>また頼む</td></tr>
+                <tr><td>フリーランス</td><td>2週間〜1か月</td><td className="num">数万〜十数万円</td><td>また頼む</td></tr>
+                <tr className="me"><td>絆太郎</td><td>10分</td><td className="num">月{STANDARD.toLocaleString("ja-JP")}円から</td><td>コピーして5秒</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="blk" id="price" style={{ paddingTop: 20 }}>
+        <div className="in">
+          <div className="sec-h">
+            <div className="eyebrow">料金</div>
+            <h2>使い方に合わせて、3つから。</h2>
+          </div>
+          <div className="prices">
+            <div className="price">
+              <div className="nm">スポット</div>
+              <div className="amt">{yen(SPOT)}<small> / 1イベント</small></div>
+              <ul><li>そのイベントの参加者の管理</li><li>当日のQR受付・名簿</li><li>リマインド・お礼のメール</li><li>アンケートの集計</li></ul>
+              <Link className="btn o" href="/register">1回使ってみる</Link>
+            </div>
+            <div className="price hi">
+              <div className="nm">スタンダード <span className="tag">おすすめ</span></div>
+              <div className="amt">{yen(STANDARD)}<small> / 月</small></div>
+              <ul><li>イベントの数は無制限</li><li>全イベントの名簿を絆リストに</li><li>過去の参加者へ一斉メール</li><li>リピート率の自動集計</li><li>管理の人{INCLUDED_ADMINS}人まで（{INCLUDED_ADMINS + 1}人目から月{EXTRA}円）</li></ul>
+              <Link className="btn p" href="/register">はじめる <span className="ar">›</span></Link>
+            </div>
+            <div className="price">
+              <div className="nm">プロ</div>
+              <div className="amt">{yen(PRO)}<small> / 月</small></div>
+              <ul><li>支部・拠点を増やせる</li><li>拠点ごと・全体の集計</li><li>管理の人は何人でも</li><li>優先のサポート</li></ul>
+              <Link className="btn o" href="/contact">複数の拠点で使う</Link>
             </div>
           </div>
+          <p className="free">金額は税込です。年払いなら2か月分おトク。フリー（イベント1件まで）でお試しいただけます。</p>
         </div>
-      </footer>
-    </div>
-  );
-}
+      </section>
 
-/* ===== サブコンポーネント ===== */
-
-function Section({
-  title,
-  heading,
-  subtitle,
-  children,
-}: {
-  title: string;
-  heading: React.ReactNode;
-  subtitle: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="py-20 md:py-28 px-4 border-t border-[#1A1A1A]">
-      <div className="container mx-auto max-w-6xl">
-        <div className="text-center mb-12 md:mb-16">
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.15em] mb-4" style={{ color: ORANGE }}>
-            <span style={{ color: ORANGE_BRIGHT }}>▸</span> {title}
+      <section className="blk endband">
+        <div className="mesh" aria-hidden />
+        <div className="in endbox">
+          <div>
+            <div className="eyebrow">まずは無料で</div>
+            <h2>次のイベントから、<br />準備の時間を企画の時間へ。</h2>
           </div>
-          <h2 className="text-2xl md:text-4xl font-bold text-[#E8E8E8] mb-4 tracking-tight leading-tight">
-            {heading}
-          </h2>
-          {subtitle && (
-            <p className="text-[#888] text-sm md:text-base max-w-2xl mx-auto leading-relaxed">
-              {subtitle}
-            </p>
-          )}
+          <div className="ctas"><Link className="btn p" href="/register">無料ではじめる <span className="ar">›</span></Link><Link className="btn s" href="/contact">お問い合わせ</Link></div>
         </div>
-        {children}
-      </div>
-    </section>
-  );
-}
+      </section>
 
-function DarkImageCard({
-  src,
-  alt,
-  label,
-  title,
-  body,
-}: {
-  src: string;
-  alt: string;
-  label: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#2A2A2A] group">
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          className="object-cover object-[50%_30%] group-hover:scale-105 transition-transform duration-700"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0F0F0F]/90 via-[#0F0F0F]/30 to-transparent" />
-        <div className="absolute bottom-4 left-4 text-[#F08856] font-semibold text-xs flex items-center gap-2 tracking-wider">
-          {label}
-        </div>
+      <div className="in">
+        <footer>
+          <span>© イベントシステム絆太郎</span>
+          <nav>
+            <Link href="/guide">使い方</Link><Link href="/sample-event">申込ページの見本</Link><Link href="/blog">ブログ</Link>
+            <Link href="/terms">利用規約</Link><Link href="/privacy">プライバシーポリシー</Link><Link href="/legal">特定商取引法の表記</Link><Link href="/contact">お問い合わせ</Link>
+          </nav>
+        </footer>
       </div>
-      <div className="px-1">
-        <h3 className="font-bold text-lg text-[#E8E8E8] mb-2">{title}</h3>
-        <p className="text-[#888] text-sm leading-relaxed">{body}</p>
-      </div>
-    </div>
-  );
-}
-
-function FeatureRow({
-  icon,
-  title,
-  desc,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <div
-      className="flex items-center gap-4 p-4 rounded-lg border border-[#2A2A2A]"
-      style={{
-        background: "rgba(217,119,87,0.04)",
-        borderLeft: `3px solid ${ORANGE}`,
-      }}
-    >
-      <div
-        className="flex-shrink-0 p-3 rounded-full text-white"
-        style={{ background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})` }}
-      >
-        {icon}
-      </div>
-      <div>
-        <h4 className="font-bold text-[#E8E8E8] text-sm">{title}</h4>
-        <p className="text-xs text-[#888] mt-0.5">{desc}</p>
-      </div>
-    </div>
-  );
-}
-
-function ZigzagFeature({
-  icon,
-  label,
-  title,
-  body,
-  bullets,
-  image,
-  imageAlt,
-  video,
-  reverse,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  title: React.ReactNode;
-  body: string;
-  bullets?: string[];
-  image?: string;
-  imageAlt?: string;
-  video?: string;
-  reverse?: boolean;
-}) {
-  return (
-    <div className="grid md:grid-cols-2 gap-12 items-center">
-      <div className={`space-y-5 ${reverse ? "md:order-2" : ""}`}>
-        <div
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] font-semibold tracking-widest"
-          style={{
-            color: ORANGE_BRIGHT,
-            background: "rgba(217,119,87,0.08)",
-            border: "1px solid rgba(217,119,87,0.25)",
-          }}
-        >
-          <span style={{ color: ORANGE }}>{icon}</span>
-          {label}
-        </div>
-        <h2 className="text-2xl md:text-3xl font-bold text-[#E8E8E8] leading-tight tracking-tight">
-          {title}
-        </h2>
-        <p className="text-[#888] text-sm md:text-base leading-relaxed [word-break:auto-phrase] text-pretty">{body}</p>
-        {bullets && (
-          <ul className="space-y-2 pt-2">
-            {bullets.map((b) => (
-              <li
-                key={b}
-                className="flex items-center gap-2 text-[#E8E8E8] text-sm font-medium"
-              >
-                <CheckCircle2 size={16} style={{ color: ORANGE_BRIGHT }} />
-                {b}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div
-        className={`relative aspect-[4/3] rounded-xl overflow-hidden border border-[#2A2A2A] ${
-          reverse ? "md:order-1" : ""
-        }`}
-        style={{
-          background: "#1A1A1A",
-          boxShadow: "0 10px 40px rgba(0,0,0,0.5)",
-        }}
-      >
-        {image && imageAlt && (
-          <Image src={image} alt={imageAlt} fill className="object-cover" />
-        )}
-        {video && (
-          <video
-            src={video}
-            className="absolute inset-0 w-full h-full object-cover"
-            autoPlay
-            loop
-            muted
-            playsInline
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PointCard({
-  num,
-  title,
-  body,
-}: {
-  num: string;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div
-      className="relative p-8 rounded-xl border border-[#2A2A2A] overflow-hidden"
-      style={{
-        background: "#1A1A1A",
-      }}
-    >
-      <div
-        className="absolute top-3 right-6 text-6xl font-bold pointer-events-none"
-        style={{ color: "rgba(217,119,87,0.08)" }}
-      >
-        {num}
-      </div>
-      <div className="relative z-10">
-        <div
-          className="inline-block px-3 py-1 mb-5 text-[10px] font-bold tracking-[0.2em] rounded-full"
-          style={{
-            color: ORANGE_BRIGHT,
-            background: "rgba(217,119,87,0.1)",
-            border: "1px solid rgba(217,119,87,0.3)",
-          }}
-        >
-          POINT {num}
-        </div>
-        <h4 className="text-lg font-bold mb-3 text-[#E8E8E8] leading-snug">
-          {title}
-        </h4>
-        <p className="text-sm text-[#888] leading-relaxed">{body}</p>
-      </div>
-    </div>
-  );
-}
-
-function BentoCard({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div
-      className="p-5 rounded-xl border border-[#2A2A2A] transition-all hover:border-[#444]"
-      style={{ background: "#1A1A1A" }}
-    >
-      <div className="mb-3" style={{ color: ORANGE_BRIGHT }}>
-        {icon}
-      </div>
-      <h3 className="text-base font-bold text-[#E8E8E8] mb-1.5">{title}</h3>
-      {/* 文節で折る・最後の行を短くしない */}
-      <p className="text-xs text-[#888] leading-relaxed [word-break:auto-phrase] text-pretty">{body}</p>
-    </div>
-  );
-}
-
-function PricingCard({
-  badge,
-  name,
-  price,
-  priceUnit,
-  annual,
-  desc,
-  features,
-  ctaText,
-  highlight,
-}: {
-  badge: string;
-  name: string;
-  price: string;
-  priceUnit: string;
-  annual?: string; // 年払いの金額（月額のプランだけ）
-  desc: string;
-  features: { text: string; disabled?: boolean }[];
-  ctaText: string;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className="relative p-7 rounded-xl flex flex-col"
-      style={{
-        background: "#1A1A1A",
-        border: highlight ? `1.5px solid ${ORANGE}` : "1px solid #2A2A2A",
-        boxShadow: highlight
-          ? "0 0 0 4px rgba(217,119,87,0.1), 0 10px 40px rgba(217,119,87,0.18)"
-          : "0 10px 30px rgba(0,0,0,0.3)",
-        transform: highlight ? "translateY(-8px)" : undefined,
-      }}
-    >
-      {highlight && (
-        <div
-          className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-[10px] font-bold tracking-[0.2em] text-white"
-          style={{
-            background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})`,
-            boxShadow: "0 4px 14px rgba(217,119,87,0.5)",
-          }}
-        >
-          {badge}
-        </div>
-      )}
-      {!highlight && (
-        <span
-          className="inline-block self-start px-3 py-1 mb-5 text-[10px] font-bold tracking-[0.2em] rounded-full"
-          style={{
-            color: ORANGE_BRIGHT,
-            background: "rgba(217,119,87,0.08)",
-            border: "1px solid rgba(217,119,87,0.25)",
-          }}
-        >
-          {badge}
-        </span>
-      )}
-      {highlight && <div className="h-5" />}
-
-      <h3 className="text-lg font-bold text-[#E8E8E8] mb-3">{name}</h3>
-      <div className="flex items-baseline gap-1 mb-4">
-        <span
-          className="text-3xl font-bold"
-          style={{
-            background: `linear-gradient(135deg, ${ORANGE_BRIGHT}, ${ORANGE_GLOW})`,
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            WebkitTextFillColor: "transparent",
-          }}
-        >
-          {price}
-        </span>
-        <span className="text-[11px] text-[#888]">{priceUnit}</span>
-      </div>
-      {annual && <p className="-mt-2 mb-4 text-[12px] font-bold text-[#E8E8E8]">{annual}</p>}
-      <p className="text-[13px] text-[#888] leading-relaxed mb-6 min-h-[3em] [word-break:auto-phrase] text-pretty">{desc}</p>
-
-      <div className="space-y-3 mb-7 flex-1 border-t border-[#2A2A2A] pt-6">
-        {features.map((f, i) => (
-          <div
-            key={i}
-            className={`flex items-center gap-3 text-sm font-medium ${
-              f.disabled ? "text-[#555] line-through" : "text-[#E8E8E8]"
-            }`}
-          >
-            <span
-              className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
-              style={{
-                background: f.disabled ? "#1E1E1E" : "rgba(217,119,87,0.15)",
-                border: f.disabled ? "1px solid #2A2A2A" : `1px solid ${ORANGE}`,
-              }}
-            >
-              <Check
-                size={11}
-                strokeWidth={3}
-                style={{ color: f.disabled ? "#555" : ORANGE_BRIGHT }}
-              />
-            </span>
-            {f.text}
-          </div>
-        ))}
-      </div>
-
-      <Link
-        href="/register"
-        className="block text-center py-3.5 rounded-lg font-bold text-sm tracking-wide transition-all hover:-translate-y-0.5"
-        style={
-          highlight
-            ? {
-                background: `linear-gradient(135deg, ${ORANGE}, ${ORANGE_BRIGHT})`,
-                color: "#fff",
-                boxShadow:
-                  "0 4px 20px rgba(217,119,87,0.4), inset 0 1px 0 rgba(255,255,255,0.2)",
-              }
-            : {
-                background: "transparent",
-                color: "#E8E8E8",
-                border: "1px solid #444",
-              }
-        }
-      >
-        {ctaText} <ArrowRight size={14} className="inline ml-1" />
-      </Link>
-    </div>
-  );
-}
-
-function FooterCol({
-  title,
-  items,
-}: {
-  title: string;
-  items: { label: string; href: string; disabled?: boolean }[];
-}) {
-  return (
-    <div>
-      <h4 className="text-[11px] font-bold tracking-[0.2em] mb-4" style={{ color: ORANGE_BRIGHT }}>
-        {title.toUpperCase()}
-      </h4>
-      <ul className="space-y-2.5 text-xs text-[#888]">
-        {items.map((i) => (
-          <li key={i.label}>
-            <Link
-              href={i.href}
-              className={`hover:text-[#F08856] transition-colors ${
-                i.disabled ? "cursor-not-allowed opacity-50" : ""
-              }`}
-              title={i.disabled ? "準備中" : undefined}
-            >
-              {i.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
