@@ -7,6 +7,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Lock, CheckCircle } from "lucide-react";
 import ReservationForm from "@/components/ReservationForm";
+import PageViewCounter from "@/components/PageViewCounter";
 
 type Props = {
   params: { tenant: string; event: string };
@@ -79,6 +80,7 @@ export default async function ApplyFormPage({ params }: Props) {
   // 申し込みフォームだけを表示（embed モード = ボタン無しで直接フォーム）
   return (
     <div className="min-h-screen bg-[#0B0D17]">
+      <PageViewCounter eventId={eventId} />
       <ReservationForm
         embed
         event={eventData}

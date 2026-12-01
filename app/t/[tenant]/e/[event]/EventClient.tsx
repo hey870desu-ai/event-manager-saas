@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { doc, updateDoc, increment } from "firebase/firestore"; 
+import { countPageView } from "@/lib/page-view";
 import { db } from "@/lib/firebase"; 
 
 // 3つのデザインをすべて読み込みます
@@ -35,12 +35,8 @@ export default function EventClient({ event, tenant, eventId, tenantId }: Props)
       if (!event || processed.current) return;
       processed.current = true;
       
-      try {
-        const eventRef = doc(db, "events", eventId);
-        await updateDoc(eventRef, { pageViews: increment(1) });
-      } catch (e) {
-        console.error("PV count error:", e);
-      }
+      // 同じ端末から同じ日は1回・管理者が開いた分は数えない（lib/page-view.ts・2026-12-02）
+      countPageView(eventId);
     };
     countView();
   }, [eventId, event]);

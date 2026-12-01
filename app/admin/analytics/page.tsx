@@ -11,6 +11,7 @@ import { fetchTenantData, type Tenant } from "@/lib/tenants";
 // 売上（受け取り済み）の数え方は収支の画面と同じ（当日払いは受付を済ませた申込も入る）
 import { reservationMoney } from "@/lib/finance";
 import Link from "next/link";
+import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com";
 const COLORS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f43f5e'];
@@ -80,9 +81,11 @@ export default function AnalyticsPage() {
     ? tenantData.branches.flatMap((b: any) => typeof b === 'string' ? b : [])
     : [];
 
+  // 数えるイベント：公開中と受付終了だけ。下書きと、題名に「テスト」が入ったイベントは外す（2026-12-02 塙さん「分析をもっと精度高く」）
+  const countableEvents = events.filter(e => (e.status === 'published' || e.status === 'closed') && !String(e.title || '').includes('テスト'));
   const branchFilteredEvents = branchFilter === "all"
-    ? events
-    : events.filter(e => e.branchTag === branchFilter);
+    ? countableEvents
+    : countableEvents.filter(e => e.branchTag === branchFilter);
 
   const filteredEvents = eventFilter === "all"
     ? branchFilteredEvents
@@ -99,7 +102,6 @@ export default function AnalyticsPage() {
   // --- 精度の高い集計（キャンセル除外） ---
   const activeReservations = filteredReservations.filter(r => r.status !== 'cancelled');
   const cancelledReservations = filteredReservations.filter(r => r.status === 'cancelled');
-  const checkedInReservations = activeReservations.filter(r => r.checkedIn === true);
   const paidReservations = activeReservations.filter(r => r.paymentStatus === 'paid' || r.paymentStatus === 'refunded');
 
   // 売上＝受け取り済み（lib/finance：支払い済みの印・当日払いで受付を済ませた申込・カードの取り消しで返金しなかった分）
@@ -112,10 +114,16 @@ export default function AnalyticsPage() {
   const totalPV = filteredEvents.reduce((acc, e) => acc + (e.pageViews || 0), 0);
   const overallCVR = totalPV > 0 ? ((activeReservations.length / totalPV) * 100).toFixed(1) : "0.0";
 
-  // 出席率
-  const attendanceRate = activeReservations.length > 0
-    ? ((checkedInReservations.length / activeReservations.length) * 100).toFixed(1)
-    : "0.0";
+  // 出席率：開催日が過ぎていて、QR 受付を使ったイベントだけで数える（まだ開いていない・QR を使わなかったイベントの申込を分母に入れない）
+  const todayJst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const qrEventIds = new Set(filteredEvents
+    .filter(e => !isScheduleLater(e) && String(e.date || '') < todayJst && activeReservations.some(r => r.eventId === e.id && r.checkedIn === true))
+    .map(e => e.id));
+  const attendBase = activeReservations.filter(r => qrEventIds.has(r.eventId));
+  const attendChecked = attendBase.filter(r => r.checkedIn === true);
+  const attendanceRate = attendBase.length > 0
+    ? ((attendChecked.length / attendBase.length) * 100).toFixed(1)
+    : "-";
 
   // キャンセル率
   const cancelRate = filteredReservations.length > 0
@@ -128,12 +136,15 @@ export default function AnalyticsPage() {
     : 0;
 
   // --- リピーター分析 ---
-  const emailCounts: Record<string, number> = {};
+  // 2つ以上の別のイベントに申し込んだ人（同じイベントで2枚は1回）。メールアドレスは小文字にそろえる
+  const eventsByEmail: Record<string, Set<string>> = {};
   activeReservations.forEach(r => {
-    if (r.email) emailCounts[r.email] = (emailCounts[r.email] || 0) + 1;
+    const em = String(r.email || '').trim().toLowerCase();
+    if (!em) return;
+    (eventsByEmail[em] ||= new Set()).add(r.eventId);
   });
-  const uniqueEmails = Object.keys(emailCounts);
-  const repeatEmails = uniqueEmails.filter(e => emailCounts[e] >= 2);
+  const uniqueEmails = Object.keys(eventsByEmail);
+  const repeatEmails = uniqueEmails.filter(e => eventsByEmail[e].size >= 2);
   const repeatRate = uniqueEmails.length > 0
     ? ((repeatEmails.length / uniqueEmails.length) * 100).toFixed(1)
     : "0.0";
@@ -146,7 +157,8 @@ export default function AnalyticsPage() {
   // --- グラフ用データ ---
   // イベント別集客（Top5, 日付順）
   const sortedEvents = [...filteredEvents].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const dataByEvent = sortedEvents.slice(0, 6).reverse().map(e => {
+  // 申込のあるイベントだけ（先の日付で申込0件のイベントが並んで、グラフが空に見えないように）
+  const dataByEvent = sortedEvents.filter(e => activeReservations.some(r => r.eventId === e.id)).slice(0, 6).reverse().map(e => {
     const active = activeReservations.filter(r => r.eventId === e.id).length;
     const cancelled = cancelledReservations.filter(r => r.eventId === e.id).length;
     return {
@@ -176,7 +188,7 @@ export default function AnalyticsPage() {
     const revenue = filteredReservations.filter(r => r.eventId === event.id).reduce((acc, r) => acc + collectedOf(r), 0);
     const pv = event.pageViews || 0;
     const cvr = pv > 0 ? ((eventActive.length / pv) * 100).toFixed(1) : "-";
-    const attend = eventActive.length > 0 ? ((eventCheckedIn.length / eventActive.length) * 100).toFixed(0) : "-";
+    const attend = qrEventIds.has(event.id) && eventActive.length > 0 ? ((eventCheckedIn.length / eventActive.length) * 100).toFixed(0) : "-";
 
     return {
       id: event.id, title: event.title, date: event.date,
@@ -189,6 +201,7 @@ export default function AnalyticsPage() {
   // --- 月別推移データ ---
   const monthlyData: Record<string, { month: string, 参加者: number, 売上: number }> = {};
   activeReservations.forEach(r => {
+    if (isScheduleLater(eventById[r.eventId])) return;
     const date = r.eventDate || r.createdAt?.toDate?.()?.toISOString?.()?.slice(0, 7);
     if (!date) return;
     const month = date.slice(0, 7); // "YYYY-MM"
@@ -196,6 +209,7 @@ export default function AnalyticsPage() {
     monthlyData[month].参加者 += 1;
   });
   filteredReservations.forEach(r => {
+    if (isScheduleLater(eventById[r.eventId])) return;
     const date = r.eventDate || r.createdAt?.toDate?.()?.toISOString?.()?.slice(0, 7);
     if (!date) return;
     const month = date.slice(0, 7);
@@ -229,7 +243,7 @@ export default function AnalyticsPage() {
             <select value={eventFilter} onChange={(e) => setEventFilter(e.target.value)}
               className="bg-transparent text-white outline-none text-sm cursor-pointer min-w-[160px]">
               <option value="all">すべてのイベント</option>
-              {[...events].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(e => (
+              {[...countableEvents].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(e => (
                 <option key={e.id} value={e.id}>{e.title.length > 20 ? e.title.slice(0, 20) + '…' : e.title}</option>
               ))}
             </select>
@@ -286,7 +300,7 @@ export default function AnalyticsPage() {
       {/* KPIカード: 2段目 - 運営・顧客指標 */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "出席率", value: `${attendanceRate}%`, icon: <UserCheck size={20}/>, color: "emerald", sub: `${checkedInReservations.length}/${activeReservations.length}` },
+          { label: "出席率", value: attendanceRate === "-" ? "-" : `${attendanceRate}%`, icon: <UserCheck size={20}/>, color: "emerald", sub: attendBase.length > 0 ? `${attendChecked.length}/${attendBase.length}（QR受付を使った開催済み ${qrEventIds.size}件）` : "QR受付を使った開催済みのイベントがありません" },
           { label: "キャンセル率", value: `${cancelRate}%`, icon: <UserX size={20}/>, color: "red" },
           { label: "リピーター率", value: `${repeatRate}%`, icon: <Repeat size={20}/>, color: "violet", sub: `${repeatEmails.length}/${uniqueEmails.length}人` },
           { label: "参加者単価", value: `¥${revenuePerPerson.toLocaleString()}`, icon: <TrendingUp size={20}/>, color: "cyan" },
@@ -410,7 +424,7 @@ export default function AnalyticsPage() {
                 リピーター率 <strong className="text-emerald-600">{repeatRate}%</strong> は素晴らしい数値です！ファンが着実に育っています。
               </p>
             )}
-            {Number(attendanceRate) < 70 && activeReservations.length > 0 && (
+            {attendanceRate !== "-" && Number(attendanceRate) < 70 && (
               <p className="bg-slate-900/50 p-3 rounded-lg border border-slate-700">
                 出席率が <strong className="text-amber-600">{attendanceRate}%</strong> です。前日リマインドメールを活用してNo-Showを減らしましょう。
               </p>
@@ -447,7 +461,7 @@ export default function AnalyticsPage() {
               {detailedEventStats.map((ev) => (
                 <tr key={ev.id} className="hover:bg-slate-800/50 transition-colors">
                   <td className="px-4 py-3 font-medium text-white max-w-[200px] truncate">{ev.title}</td>
-                  <td className="px-4 py-3 text-slate-500">{ev.date}</td>
+                  <td className="px-4 py-3 text-slate-500">{isScheduleLater(eventById[ev.id]) ? SCHEDULE_LATER_SHORT : ev.date}</td>
                   <td className="px-4 py-3 text-center text-slate-600">{ev.pv}</td>
                   <td className="px-4 py-3 text-center font-bold text-indigo-600">{ev.cvr}{ev.cvr !== '-' && '%'}</td>
                   <td className="px-4 py-3 text-center font-bold text-white">{ev.total}</td>
