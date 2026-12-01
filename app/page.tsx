@@ -5,7 +5,8 @@
 //   料金は lib/plans から。機能の言い切りは、作る前にプログラムで確かめた（コピーは全部引き継ぐ・名刺→絆リスト・領収証は主催者が出してメール・キャンセルは規定どおり自動で返金）
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Noto_Sans_JP } from "next/font/google";
+import GoogleSignupButton from "@/components/GoogleSignupButton";
 import { SITE_URL, softwareJsonLd } from "@/lib/site";
 import { PLANS, withTax, CARD_FEE_RATE, EXTRA_ADMIN_PRICE, INCLUDED_ADMINS } from "@/lib/plans";
 import "./home-lp.css";
@@ -33,7 +34,9 @@ export const metadata: Metadata = {
   },
 };
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
+const inter = Inter({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-inter" });
+// 日本語の細い字（Stripe のページの字に合わせる・2026-12-02 塙さん「文字のフォントがいい感じ」）。Mac と iPhone はヒラギノを先に使う
+const noto = Noto_Sans_JP({ weight: ["300", "400", "500"], preload: false, display: "swap", variable: "--font-noto" });
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
 const FEE = Math.round(CARD_FEE_RATE * 100);
@@ -113,7 +116,7 @@ const QR_CELLS: [number, number][] = (() => {
 
 export default function Home() {
   return (
-    <div className={`kzlp ${inter.variable}`}>
+    <div className={`kzlp ${inter.variable} ${noto.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd()).replace(/</g, "\\u003c") }} />
 
       <header className="hero">
@@ -130,8 +133,9 @@ export default function Home() {
               <p className="lead">告知ページ・申込・参加費・当日のQR受付・お礼のメール。研修やセミナーの事務を、ひとつの画面で。</p>
               <div className="ctas">
                 <Link className="btn p" href="/register">無料ではじめる <span className="ar">›</span></Link>
-                <Link className="btn s" href="/sample-event">申込ページの見本 <span className="ar">›</span></Link>
+                <GoogleSignupButton className="btn g" />
               </div>
+              <Link className="samp" href="/sample-event">申込ページの見本を見る <span className="ar">›</span></Link>
             </div>
             <div className="shot devices">
               <div className="frame"><Bar /><img src="/lp2/hero-pc.webp" alt="パソコンで見たイベントの公開ページ（見本の主催者）" width={1400} height={875} fetchPriority="high" /></div>

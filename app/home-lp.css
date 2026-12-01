@@ -244,3 +244,26 @@
 /* 小見出しは文節（<wbr> を入れたところ）でだけ折り返す（2026-12-01 塙さん「改行が不自然」）。入りきらないときだけ字の間で */
 .kzlp h2, .kzlp h3 { word-break: keep-all; overflow-wrap: anywhere; }
 .kzlp .nw { white-space: nowrap; }
+/* Stripe のページの字に合わせる（2026-12-02 塙さん「もう少し真似て・文字のフォントがいい感じ」）
+   見出しは細い字（300）で大きく、字の間を少し詰める。続きの文は薄い色の2色の見出し。ボタンは角4pxの四角 */
+.kzlp { --sans: var(--font-inter), "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", var(--font-noto), "Noto Sans JP", sans-serif; --navy: #0a2540; --text: #425466; word-break: auto-phrase; }
+.kzlp h1, .kzlp h2, .kzlp h3 { font-weight: 300; letter-spacing: -.02em; }
+.kzlp h3 { font-weight: 400; letter-spacing: -.01em; }
+.kzlp .hero h1 { font-weight: 300; mix-blend-mode: normal; color: var(--navy); line-height: 1.18; letter-spacing: -.03em; }
+.kzlp .hero h1 .solid { color: #3a3f8f; }
+.kzlp .lead { color: #1d2c48; font-weight: 400; }
+.kzlp .sec-h h2 { line-height: 1.2; font-size: clamp(30px, 4vw, 46px); }
+.kzlp .sec-h p { color: var(--muted); font-weight: 300; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.45; letter-spacing: -.01em; margin-top: 8px; }
+.kzlp .eyebrow { font-weight: 500; }
+.kzlp .logo { font-weight: 700; }
+.kzlp .links { font-weight: 400; }
+.kzlp .btn, .kzlp .pill { border-radius: 4px; font-weight: 500; }
+.kzlp .btn.p { background: var(--violet); }
+.kzlp .stat b, .kzlp .price .amt { font-weight: 400; letter-spacing: -.02em; }
+.kzlp .price .nm, .kzlp .faq summary { font-weight: 500; }
+/* 「Google で登録」（Stripe の「Google で登録」と同じ並び）。見本へのリンクはボタンの下の文字に */
+.kzlp .btn.g { background: #fff; color: var(--violet); border: 1px solid #c9c6ff; cursor: pointer; font-family: inherit; }
+.kzlp .btn.g:disabled { opacity: .7; cursor: default; }
+.kzlp .gerr { margin: 8px 0 0; font-size: 14px; color: #b42318; }
+.kzlp .samp { display: inline-block; margin-top: 18px; font-size: 15px; font-weight: 500; color: var(--navy); text-decoration: none; }
+.kzlp .samp:hover { text-decoration: underline; }
