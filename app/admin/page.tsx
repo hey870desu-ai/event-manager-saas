@@ -25,7 +25,7 @@ import { where } from "firebase/firestore";
 import { fetchAllTenants, type Tenant } from "../../lib/tenants";
 
 // Icons
-import { Menu,Plus, LogOut, Calendar, MapPin, ExternalLink, Trash2, BarChart3, Users, Check, Eye, Share2, FileDown, ShieldAlert, Settings, UserPlus, X, UserCheck, ListChecks, Copy, Mail, Send, Building2, Tag, Megaphone, BarChart2, ScanBarcode, QrCode, Star,Sparkles, MessageSquare, Clock, FileText, Shield, CreditCard, ArrowRight, Lock,ScanLine,Instagram,MessageCircle,Facebook,UserX, RefreshCw, ClipboardList, Printer, BookOpen, Download, Presentation } from "lucide-react";
+import { Maximize2, Minimize2, Menu,Plus, LogOut, Calendar, MapPin, ExternalLink, Trash2, BarChart3, Users, Check, Eye, Share2, FileDown, ShieldAlert, Settings, UserPlus, X, UserCheck, ListChecks, Copy, Mail, Send, Building2, Tag, Megaphone, BarChart2, ScanBarcode, QrCode, Star,Sparkles, MessageSquare, Clock, FileText, Shield, CreditCard, ArrowRight, Lock,ScanLine,Instagram,MessageCircle,Facebook,UserX, RefreshCw, ClipboardList, Printer, BookOpen, Download, Presentation } from "lucide-react";
 
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com"; 
 
@@ -156,6 +156,10 @@ export default function AdminDashboard() {
     if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cardpay")) setIsSettingsOpen(true);
   }, []);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
+  // 参加者・受付を画面いっぱいに（2026-12-01 問い合わせ「受付表を全画面にできない」）。選んだ形はこの端末で覚える
+  const [participantsFull, setParticipantsFull] = useState(false);
+  useEffect(() => { try { setParticipantsFull(localStorage.getItem('participantsFull') === '1'); } catch {} }, []);
+  const toggleParticipantsFull = () => setParticipantsFull(v => { const n = !v; try { localStorage.setItem('participantsFull', n ? '1' : '0'); } catch {} return n; });
   
   // Mail Modal
   const [isMailModalOpen, setIsMailModalOpen] = useState(false);
@@ -1597,11 +1601,14 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       )}
 
       {isParticipantsOpen && currentEventForList && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-          <div className="bg-[#0f111a] border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <div className={`fixed inset-0 bg-black/60 flex items-center justify-center z-50 ${participantsFull ? "p-0" : "p-4"}`}>
+          <div className={`bg-[#0f111a] border-slate-700 w-full flex flex-col shadow-2xl overflow-hidden ${participantsFull ? "h-full border-0 rounded-none" : "border rounded-2xl max-w-4xl max-h-[90vh]"}`}>
             <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-[#0f111a] shrink-0">
               <div><h2 className="text-lg md:text-xl font-bold text-white flex items-center gap-2"><ListChecks className="text-orange-400"/> 参加者・受付</h2><p className="text-xs md:text-sm text-slate-400 line-clamp-1">{currentEventForList.title}</p></div>
-              <button onClick={()=>{setIsParticipantsOpen(false); setShowEventHistory(false);}} className="text-slate-400 hover:text-white min-w-[40px] flex justify-end"><X/></button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button type="button" onClick={toggleParticipantsFull} className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white border border-slate-700 hover:bg-slate-800 rounded px-2.5 py-1.5" title={participantsFull ? "元の大きさに戻す" : "画面いっぱいに広げる"}>{participantsFull ? <><Minimize2 size={14}/> 元に戻す</> : <><Maximize2 size={14}/> 全画面</>}</button>
+                <button onClick={()=>{setIsParticipantsOpen(false); setShowEventHistory(false);}} className="text-slate-400 hover:text-white min-w-[40px] flex justify-end" aria-label="閉じる"><X/></button>
+              </div>
             </div>
             
             <div className="bg-slate-900 px-4 py-3 border-b border-slate-800 flex flex-wrap gap-2 justify-between items-center shrink-0">
