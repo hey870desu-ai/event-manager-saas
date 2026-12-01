@@ -14,6 +14,7 @@ import { surveyUrl, downloadSurveyQr, downloadSurveySlide } from "@/lib/survey-q
 import { useRouter } from "next/navigation";
 import { collection, query, onSnapshot, deleteDoc, doc, getDocs, setDoc, getDoc, orderBy, updateDoc,addDoc,serverTimestamp } from "firebase/firestore";
 import EventForm from "@/components/EventForm";
+import InfoBadge from "@/components/admin/InfoBadge";
 import Link from "next/link"; // ★ Linkコンポーネントを追加
 import StripeConnectButton from "../../components/admin/StripeConnectButton";
 import CardPaymentSetup from "@/components/admin/CardPaymentSetup"; // 参加費の受け取り口座（Stripe の Express）
@@ -1059,9 +1060,10 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       <h1 className="text-xl font-bold text-slate-800 hidden sm:block">絆太郎</h1>
       
       {/* インフォメーションボタン（これだけは外に出しておくと便利だっぺ！） */}
-      <button onClick={() => router.push("/admin/info")} className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full hover:bg-orange-50 transition-all border border-slate-200">
+      <button onClick={() => router.push("/admin/info")} className="relative flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full hover:bg-orange-50 transition-all border border-slate-200">
         <Megaphone size={14} /> 
         <span className="hidden md:inline text-xs font-bold">Information</span>
+        <InfoBadge email={user?.email} />
       </button>
       {/* 使い方（画面の写真つき・別のタブで開く） */}
       <a href="/guide" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 text-slate-600 rounded-full hover:bg-orange-50 transition-all border border-slate-200">

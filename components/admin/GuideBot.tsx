@@ -30,7 +30,8 @@ export default function GuideBot() {
   useEffect(() => onAuthStateChanged(auth, setUser), []);
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [msgs, busy]);
 
-  if (!user || pathname.startsWith("/admin/login")) return null;
+  // 名刺スキャンはカメラの画面いっぱいに操作ボタンがあるので出さない（2026-12-01）
+  if (!user || pathname.startsWith("/admin/login") || pathname.startsWith("/admin/marketing/scan")) return null;
 
   const ask = async (text: string) => {
     const question = text.trim();

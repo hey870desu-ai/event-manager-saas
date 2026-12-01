@@ -360,6 +360,8 @@ export default function GuidePage() {
           <Feature id="cardscan" title="名刺スキャン" path="管理画面の「名刺スキャン」" side
             media={<Phones><Phone name="card-scan" alt="名刺スキャンの画面。名刺を撮影する" /></Phones>}>
             <p>交流会でいただいた名刺を撮ると、文字を読み取って絆リストに入ります。</p>
+            <p>カメラに名刺を映すと、四つ角の枠が名刺に合わせて動き、止まったところで自動で撮ります。斜めから撮っても、名刺をまっすぐに直してから読み取ります。暗い色の机の上に置くと、角を見つけやすくなります。</p>
+            <p>自動で撮りたくないときは、右下のボタンを「手動」に切り替えて、真ん中のボタンで撮ります。カメラが使えないときは「写真」から、撮ってある写真を選べます。</p>
           </Feature>
 
           <Feature id="analytics" title="分析" path="管理画面の「分析」"
@@ -380,6 +382,7 @@ export default function GuidePage() {
           <Feature id="info" title="絆太郎からのお知らせ（インフォメーション広場）" path="管理画面の上の「Information」（スマホではメガホンの形のボタン）"
             >
             <p>新しくできるようになったことや、直したことのお知らせが載ります。大事なお知らせは、管理者の方へメールでもお送りします。</p>
+            <p>まだ読んでいないお知らせがあると、「Information」のボタンに赤い「NEW」の印が出ます。開くと印は消え、新しいお知らせに「NEW」が付きます。</p>
           </Feature>
         </Section>
 

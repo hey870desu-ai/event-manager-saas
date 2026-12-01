@@ -6,6 +6,7 @@ import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import { collection, query, onSnapshot, doc, getDoc, orderBy, where, limit, addDoc, startAfter, getDocs, deleteDoc } from "firebase/firestore";
+import { getInfoSeen, markInfoSeen, toMs } from "@/lib/info-seen";
 import { LogOut, ArrowLeft, Megaphone, Calendar, MapPin, ExternalLink, Tag, Plus, Clock, Trash2, ChevronDown, Building2 } from "lucide-react";
 
 // ★スーパー管理者のメールアドレス
@@ -31,6 +32,8 @@ export default function InfoPage() {
   const [lastDoc, setLastDoc] = useState<any>(null); 
   const [hasMore, setHasMore] = useState(false); 
   const [isPosting, setIsPosting] = useState(false);
+  // 前に見た時刻（この時刻より新しいお知らせに NEW を付ける）。開いたら「見た」にする（2026-12-01 塙さん）
+  const [prevSeen, setPrevSeen] = useState<number | null>(null);
 
   const router = useRouter();
 
@@ -39,6 +42,7 @@ export default function InfoPage() {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (!currentUser) { router.push("/admin/login"); return; }
       setUser(currentUser);
+      if (currentUser.email) { const ps = getInfoSeen(currentUser.email); setPrevSeen(ps === null ? Date.now() - 30 * 24 * 3600e3 : ps === -1 ? Date.now() : ps); markInfoSeen(currentUser.email); }
 
       try {
         // (A) ユーザーのテナントIDを取得
@@ -234,9 +238,12 @@ export default function InfoPage() {
               newsList.map((item) => (
                 <div key={item.id} className="bg-slate-900/80 border border-slate-800 rounded-xl p-5 hover:border-indigo-500/30 transition-all relative group">
                   <div className="flex justify-between items-start mb-2">
+                    <div className="flex items-center">
                     <span className="flex items-center gap-2 text-xs text-indigo-300 font-mono bg-indigo-950/50 px-2 py-1 rounded border border-indigo-500/20">
                       <Clock size={12}/> {formatDate(item.createdAt)}
                     </span>
+                    {prevSeen !== null && (toMs(item.createdAt) || 0) > prevSeen && <span className="ml-2 text-[10px] font-bold text-white bg-red-500 rounded-full px-2 py-0.5">NEW</span>}
+                    </div>
                     {user?.email === SUPER_ADMIN_EMAIL && (
                       <button onClick={() => handleDeleteNews(item.id)} className="text-slate-600 hover:text-red-400 p-1">
                         <Trash2 size={16}/>
