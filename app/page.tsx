@@ -107,7 +107,7 @@ export default function Home() {
           </nav>
           <div className="hgrid">
             <div>
-              <h1>イベントのLP作成なら<span className="solid">絆太郎</span></h1>
+              <h1>イベントのLPを簡単作成<br /><span className="solid">イベントシステム絆太郎</span></h1>
               <p className="lead">告知ページ・申込・参加費・当日のQR受付・お礼のメール。研修やセミナーの事務を、ひとつの画面で。</p>
               <div className="ctas">
                 <Link className="btn p" href="/register">無料ではじめる <span className="ar">›</span></Link>
