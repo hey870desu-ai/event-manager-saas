@@ -267,3 +267,10 @@
 .kzlp .gerr { margin: 8px 0 0; font-size: 14px; color: #b42318; }
 .kzlp .samp { display: inline-block; margin-top: 18px; font-size: 15px; font-weight: 500; color: var(--navy); text-decoration: none; }
 .kzlp .samp:hover { text-decoration: underline; }
+/* スマホで見出しがはみ出さない（2026-12-02 塙さん「スマホで見るとタイトルがはみ出ている」）
+   折り返さない「募集・当日・そのあとの」（11字）が幅に収まる大きさに。一番上の見出しも Safari の字の幅に余裕をもたせる */
+.kzlp { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 520px) {
+  .kzlp .sec-h h2 { font-size: min(30px, calc((100vw - 40px) / 12)); }
+  .kzlp .hero h1 { font-size: min(7.2vw, 40px); }
+}
