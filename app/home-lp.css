@@ -241,3 +241,6 @@
 @media (min-width: 861px) { .kzlp .hgrid { grid-template-columns: 1.3fr 1fr; } }
 .kzlp .hero h1 { white-space: nowrap; font-size: clamp(24px, 3.9vw, 50px); line-height: 1.3; letter-spacing: -.02em; }
 @media (max-width: 860px) { .kzlp .hero h1 { font-size: min(7.8vw, 44px); } }
+/* 小見出しは文節（<wbr> を入れたところ）でだけ折り返す（2026-12-01 塙さん「改行が不自然」）。入りきらないときだけ字の間で */
+.kzlp h2, .kzlp h3 { word-break: keep-all; overflow-wrap: anywhere; }
+.kzlp .nw { white-space: nowrap; }

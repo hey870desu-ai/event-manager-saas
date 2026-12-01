@@ -136,7 +136,7 @@ export default function Home() {
           <div className="feat">
             <div className="txt">
               <div className="eyebrow">かんたん</div>
-              <h3>イベント名と日時を入れたらもう告知ページです</h3>
+              <h3>イベント名と日時を<wbr />入れたら<wbr />もう告知ページです</h3>
               <p>入れるのは、ふだん案内の紙に書いていることだけ。保存すると、申込ができるページのURLが出ます。</p>
               <ol className="steps">
                 <li><div><b>名前・日時・場所を入れる</b><span>定員やチケットの値段も、ここで。</span></div></li>
@@ -151,7 +151,7 @@ export default function Home() {
             <Duo pc="theme-pc" sp="theme-sp" pcAlt="デザインを選ぶ画面" spAlt="スマホでデザインを選ぶ画面" />
             <div className="txt">
               <div className="eyebrow">次のイベントも</div>
-              <h3>前のイベントをコピーして日付を変えるだけ</h3>
+              <h3>前のイベントを<wbr />コピーして<wbr />日付を変えるだけ</h3>
               <p>毎月の定例会や、同じ内容の研修の2回目は、コピーのボタンから。講師・質問・チケットもそのまま引き継ぎます。</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">ひとつの流れで</div>
-            <h2>募集・当日・そのあとの手作業をまるごと置きかえます</h2>
+            <h2><span className="nw">募集・当日・そのあとの</span><wbr />手作業を<wbr />まるごと置きかえます</h2>
           </div>
           <div className="flow">
             <div className="flowcard" style={{ ["--g" as string]: "linear-gradient(90deg,#635bff,#a960ee)" }}>
@@ -181,7 +181,7 @@ export default function Home() {
 
           <div style={{ textAlign: "center", maxWidth: 640, margin: "96px auto 0" }}>
             <div className="eyebrow">デザイン</div>
-            <h3 style={{ fontSize: "clamp(24px,3vw,32px)", lineHeight: 1.35 }}>作るのではなく選ぶだけ</h3>
+            <h3 style={{ fontSize: "clamp(24px,3vw,32px)", lineHeight: 1.35 }}>作るのではなく<wbr />選ぶだけ</h3>
             <p>経営セミナーから親子の工作教室まで。イベントに合う見た目を11種から選べます。</p>
           </div>
           <div className="strip"><div className="track">
@@ -196,7 +196,7 @@ export default function Home() {
           <div className="feat">
             <div className="txt">
               <div className="eyebrow">管理画面</div>
-              <h3>すべてのイベントをひとつの画面で</h3>
+              <h3>すべてのイベントを<wbr />ひとつの画面で</h3>
               <p>申込の人数、QR、チラシ、名簿のダウンロード、公開ページ。イベントごとのボタンから、すぐに開けます。</p>
               <ul><li>スマホでも同じことができる</li><li>わからないときは「使い方を聞く」に質問</li><li>管理の人を招待して、みんなで運営</li></ul>
             </div>
@@ -206,7 +206,7 @@ export default function Home() {
             <Duo pc="list-pc" sp="list-sp" pcAlt="参加者・受付の画面" spAlt="スマホで見た参加者・受付の画面" />
             <div className="txt">
               <div className="eyebrow">当日の受付</div>
-              <h3>名簿の紙も受付の行列もなくなる</h3>
+              <h3>名簿の紙も<wbr />受付の行列も<wbr />なくなる</h3>
               <p>参加者に届いたQRを、スマホのカメラで読むだけ。だれが来たか、支払いが済んだかが、その場でわかります。</p>
               <ul><li>受付表は全画面にもできる</li><li>来た人・まだの人へ、まとめてメール</li><li>名簿は CSV でも出せる</li></ul>
             </div>
@@ -215,7 +215,7 @@ export default function Home() {
             <div className="fwrap"><div className="frame"><Bar /><img src="/lp2/analytics-pc.webp" alt="分析の画面" width={1400} height={875} loading="lazy" /></div><div className="fchip"><span>リピーター率</span><b>グラフで</b></div></div>
             <div className="txt">
               <div className="eyebrow">分析</div>
-              <h3>次の企画の手がかりがグラフで見える</h3>
+              <h3>次の企画の<wbr />手がかりが<wbr />グラフで見える</h3>
               <p>ページを見た数、申込率、出席率、リピーター率。イベントごと・月ごとに確かめられます。</p>
               <ul><li>アンケートは自動で集計</li><li>1回のイベントを1枚のまとめに</li></ul>
             </div>
@@ -227,7 +227,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">参加する人にも</div>
-            <h2>申込はスマホで1分　会員登録もいりません</h2>
+            <h2>申込は<wbr />スマホで1分　<wbr />会員登録も<wbr />いりません</h2>
             <p>名前とメールアドレスを入れるだけ。申込のすぐあとに、QRつきの受付のメールが届きます。</p>
           </div>
           <div className="trio">
@@ -244,7 +244,7 @@ export default function Home() {
               </div></div>
               <h3>QRが届く</h3><p>当日は、受付でこのQRを見せるだけ。紙の受講票はいりません。</p>
             </div>
-            <div><div className="phone"><img src="/lp2/u-cancel.webp" alt="キャンセルの画面" width={420} height={909} loading="lazy" /></div><h3>キャンセルも自分で</h3><p>メールのリンクから手続きできます。返金は、キャンセル規定に合わせて自動で。</p></div>
+            <div><div className="phone"><img src="/lp2/u-cancel.webp" alt="キャンセルの画面" width={420} height={909} loading="lazy" /></div><h3>キャンセルも<wbr />自分で</h3><p>メールのリンクから手続きできます。返金は、キャンセル規定に合わせて自動で。</p></div>
           </div>
         </div>
       </section>
@@ -254,7 +254,7 @@ export default function Home() {
           <div className="feat">
             <div className="txt">
               <div className="eyebrow">終わったら</div>
-              <h3>1回のイベントを1枚のまとめに</h3>
+              <h3>1回のイベントを<wbr />1枚のまとめに</h3>
               <p>申込と出席の数、チケットごとの金額、申込が入った日の流れ、送ったメール、アンケートの答え。報告に使える1枚が、自動でできます。</p>
               <ul><li>印刷・PDFで保存</li><li>参加者とアンケートは CSV でも</li><li>上の人への報告や、次の企画の会議に</li></ul>
             </div>
@@ -267,7 +267,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">あると助かる</div>
-            <h2>イベントの事務で困るところは先回り</h2>
+            <h2>イベントの事務で<wbr />困るところは<wbr />先回り</h2>
           </div>
           <div className="grid">
             <div className="cell big">
@@ -281,7 +281,7 @@ export default function Home() {
           </div>
           <div className="sec-h" style={{ marginTop: 72 }}>
             <div className="eyebrow">広げる・まわす</div>
-            <h2>集客も運営もこの中で</h2>
+            <h2>集客も運営も<wbr />この中で</h2>
           </div>
           <div className="grid">
             {SPREAD.map(([h, p]) => <div className="cell" key={h}><div className="ic"><Check /></div><h3>{h}</h3><p>{p}</p></div>)}
@@ -293,7 +293,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">参加費のお支払い</div>
-            <h2>カードもコンビニ払いも使える</h2>
+            <h2>カードも<wbr />コンビニ払いも<wbr />使える</h2>
             <p>申込のときに参加費をいただけます。受け取りは毎週金曜日。参加者から手数料はいただきません。</p>
           </div>
           <div className="paywrap">
@@ -315,11 +315,11 @@ export default function Home() {
           <div className="safe">
             <div className="safe-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg></div>
             <div>
-              <h3>決済は Stripe（ストライプ）だから安心</h3>
+              <h3><span className="nw">決済は Stripe（ストライプ）</span><wbr />だから安心</h3>
               <p>世界中で使われている決済サービスです。参加者はカードの番号を Stripe の画面で入れるので、主催者にも絆太郎にも番号は残りません。</p>
             </div>
             <div>
-              <h3>決済会社との契約はいりません</h3>
+              <h3>決済会社との<wbr />契約はいりません</h3>
               <p>自分でカード会社や決済会社と契約しなくても、管理画面から受け取り口座を登録するだけ。Stripe の本人確認がすめば、参加費の受け付けをはじめられます。</p>
             </div>
           </div>
@@ -341,7 +341,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">くらべる</div>
-            <h2>1回のイベントに数十万円はいりません</h2>
+            <h2>1回のイベントに<wbr />数十万円は<wbr />いりません</h2>
           </div>
           <div className="tbl">
             <table>
@@ -360,7 +360,7 @@ export default function Home() {
         <div className="in">
           <div className="sec-h">
             <div className="eyebrow">料金</div>
-            <h2>使い方に合わせて3つから</h2>
+            <h2>使い方に合わせて<wbr />3つから</h2>
           </div>
           <div className="prices">
             <div className="price">
@@ -391,7 +391,7 @@ export default function Home() {
         <div className="in endbox">
           <div>
             <div className="eyebrow">まずは無料で</div>
-            <h2>次のイベントから準備の時間を企画の時間へ</h2>
+            <h2>次のイベントから<wbr />準備の時間を<wbr />企画の時間へ</h2>
           </div>
           <div className="ctas"><Link className="btn p" href="/register">無料ではじめる <span className="ar">›</span></Link><Link className="btn s" href="/contact">お問い合わせ</Link></div>
         </div>
