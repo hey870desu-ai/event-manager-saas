@@ -1063,7 +1063,7 @@ useEffect(() => {
       <div className="bg-slate-50 rounded-lg p-3 border border-slate-200 text-xs text-slate-400">
         <div className="grid grid-cols-2 gap-1">
           <span>イベント:</span><span className="text-slate-600">{formData.title || "イベント名"}</span>
-          <span>日時:</span><span className="text-slate-600">{formData.date || "未設定"} {formData.startTime}-{formData.endTime}</span>
+          <span>{isScheduleLater(formData) ? "日程:" : "日時:"}</span><span className="text-slate-600">{isScheduleLater(formData) ? SCHEDULE_LATER_TEXT : `${formData.date || "未設定"} ${formData.startTime}-${formData.endTime}`}</span>
           <span>会場:</span><span className="text-slate-600">{formData.venueName || "未設定"}</span>
         </div>
       </div>

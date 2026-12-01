@@ -233,10 +233,10 @@ export async function POST(request: Request) {
         accessInfoHtml = `
           <div style="background-color: #f0f9ff; border: 1px dashed #bae6fd; border-radius: 8px; padding: 20px; text-align: center; margin-top: 20px;">
             <h3 style="color: #0284c7; margin: 0 0 10px 0; font-size: 16px;">💻 オンライン参加情報</h3>
-            <a href="${zoomUrl}" style="${styles.button}">Zoomに参加する</a>
+            ${zoomUrl ? `<a href="${zoomUrl}" style="${styles.button}">Zoomに参加する</a>
             <div style="margin-top: 15px; text-align: left; background: #ffffff; padding: 10px; border-radius: 6px; font-size: 13px;">
               ID: ${meetingId || "-"} / PW: ${zoomPasscode || "-"}
-            </div>
+            </div>` : `<p style="font-size: 14px; color: #334155; margin: 0;">参加のURLは、主催者から改めてご案内します。</p>`}
           </div>`;
       } else {
         accessInfoHtml = `
