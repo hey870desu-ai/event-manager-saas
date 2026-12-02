@@ -8,7 +8,9 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, User, Calendar, ArrowLeft, ScanBarcode, ShieldAlert, Search, XCircle, Users, Clock } from "lucide-react";
+import { CheckCircle2, User, Calendar, ArrowLeft, ScanBarcode, ShieldAlert, Search, XCircle, Users, Clock, MoreHorizontal, UserPlus } from "lucide-react";
+import { PersonModal, WalkInModal } from "@/components/admin/Reception";
+import { eventAddOns, rsvAddOns } from "@/lib/addons";
 
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com";
 
@@ -23,6 +25,7 @@ type Reservation = {
   attendedAt?: string;
   selectedTicket?: string;
   customAnswers?: Record<string, any>;
+  [k: string]: any;
 };
 
 export default function AdminScanPage() {
@@ -38,6 +41,12 @@ export default function AdminScanPage() {
 
   // 参加者名簿（リアルタイム）
   const [participants, setParticipants] = useState<Reservation[]>([]);
+  // その場の変更（components/admin/Reception.tsx・2026-12-02）
+  const [cancelledList, setCancelledList] = useState<Reservation[]>([]);
+  const [personOpen, setPersonOpen] = useState<Reservation | null>(null);
+  const [walkOpen, setWalkOpen] = useState(false);
+  const [toast, setToast] = useState("");
+  const showToast = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2200); };
   const [nameFilter, setNameFilter] = useState("");
 
   // スキャン
@@ -110,10 +119,9 @@ export default function AdminScanPage() {
 
     const q = query(collection(db, "events", selectedEventId, "reservations"), orderBy("name"));
     const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs
-        .map(d => ({ id: d.id, ...d.data() } as Reservation))
-        .filter(r => r.status !== 'cancelled');
-      setParticipants(list);
+      const all = snap.docs.map(d => ({ id: d.id, ...d.data() } as Reservation));
+      setParticipants(all.filter(r => r.status !== 'cancelled'));
+      setCancelledList(all.filter(r => r.status === 'cancelled'));
     });
     return () => unsub();
   }, [selectedEventId, events]);
@@ -147,6 +155,11 @@ export default function AdminScanPage() {
       const roleName = answers['役職'] || answers['肩書き'] || answers['部署'] || '';
 
       // 既に受付済み
+      // キャンセルした申込は受付しない（2026-12-02）
+      if (resData.status === 'cancelled') {
+        setScanResult({ type: 'error', name: resData.name || '', message: 'キャンセル済みの申込です' });
+        return;
+      }
       if (resData.checkedIn === true || resData.status === 'attended') {
         setScanResult({ type: 'already', name: participantName, company: companyName, role: roleName, message: '受付済みです' });
         setIsProcessing(false);
@@ -263,6 +276,9 @@ export default function AdminScanPage() {
                 </option>
               ))}
             </select>
+            {selectedEventId && (
+              <button type="button" onClick={() => setWalkOpen(true)} className="bg-indigo-600 hover:bg-indigo-500 rounded-lg px-3 py-1.5 text-sm font-bold flex items-center gap-1.5 whitespace-nowrap"><UserPlus size={14}/><span className="hidden sm:inline">飛び込み参加</span><span className="sm:hidden">追加</span></button>
+            )}
             {/* 受付カウンター */}
             {selectedEventId && (
               <div className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 flex items-center gap-2 text-sm">
@@ -270,6 +286,11 @@ export default function AdminScanPage() {
                 <span className="font-bold text-emerald-400">{checkedInCount}</span>
                 <span className="text-slate-500">/</span>
                 <span className="text-slate-300">{totalCount}</span>
+                {cancelledList.length > 0 && <span className="text-red-300 text-xs ml-1">キャンセル {cancelledList.length}</span>}
+                {eventAddOns(selectedEvent).map(a => {
+                  const n = participants.filter(p => rsvAddOns(p).some(x => x.id === a.id)).length;
+                  return n > 0 ? <span key={a.id} className="text-amber-300 text-xs ml-1 whitespace-nowrap">{a.name} {n}</span> : null;
+                })}
               </div>
             )}
           </div>
@@ -428,8 +449,8 @@ export default function AdminScanPage() {
                                 {isChecked ? <CheckCircle2 size={14}/> : <User size={14}/>}
                               </div>
 
-                              {/* 参加者情報 */}
-                              <div className="flex-1 min-w-0">
+                              {/* 参加者情報（押すと、その人の画面：当日キャンセル・懇親会を足す） */}
+                              <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setPersonOpen(p)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setPersonOpen(p); }}>
                                 <div className="flex items-center gap-2">
                                   <p className={`text-sm font-bold truncate ${isChecked ? 'text-slate-400' : 'text-white'}`}>
                                     {p.name}
@@ -447,8 +468,10 @@ export default function AdminScanPage() {
                                     {company}{company && role ? ' / ' : ''}{role}
                                   </p>
                                 )}
-                                <p className="text-[10px] text-slate-600 truncate">{p.email}</p>
+                                <p className="text-[10px] text-slate-600 truncate">{p.email}{p.walkIn ? '（飛び込み）' : ''}</p>
+                                {rsvAddOns(p).length > 0 && <p className="text-[10px] text-amber-300 truncate">{rsvAddOns(p).map(a => a.name + (a.pay === 'later' ? '（あとで払う）' : '')).join('・')}</p>}
                               </div>
+                              <button type="button" onClick={() => setPersonOpen(p)} className="text-slate-500 hover:text-white p-1.5 rounded hover:bg-slate-800 flex-shrink-0" title="キャンセル・追加など"><MoreHorizontal size={16}/></button>
 
                               {/* ステータス */}
                               <div className="flex-shrink-0 flex items-center gap-2">
@@ -482,12 +505,32 @@ export default function AdminScanPage() {
                         })}
                     </div>
                   )}
+                  {cancelledList.length > 0 && (
+                    <details className="border-t border-slate-800">
+                      <summary className="px-4 py-2.5 text-xs text-red-300 cursor-pointer">キャンセル（{cancelledList.length}名）</summary>
+                      <div className="divide-y divide-slate-800/50">
+                        {cancelledList.map(p => (
+                          <button type="button" key={p.id} onClick={() => setPersonOpen(p)} className="w-full text-left px-4 py-2 flex items-center justify-between gap-2 hover:bg-slate-900/40">
+                            <span className="text-sm text-slate-400 truncate">{p.name}</span>
+                            <span className="text-[10px] text-red-300 whitespace-nowrap">{p.cancelKind === 'sameday' ? '当日キャンセル' : 'キャンセル'}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         </div>
       )}
+      {personOpen && selectedEvent && (
+        <PersonModal event={selectedEvent} eventId={selectedEventId} person={personOpen} me={auth.currentUser?.email || ""} onClose={() => setPersonOpen(null)} onToast={showToast} />
+      )}
+      {walkOpen && selectedEvent && (
+        <WalkInModal event={selectedEvent} eventId={selectedEventId} me={auth.currentUser?.email || ""} onClose={() => setWalkOpen(false)} onToast={showToast} />
+      )}
+      {toast && <div className="fixed left-1/2 -translate-x-1/2 bottom-6 z-[210] bg-white text-slate-900 rounded-lg px-4 py-2.5 text-sm shadow-xl" role="status">{toast}</div>}
     </div>
   );
 }

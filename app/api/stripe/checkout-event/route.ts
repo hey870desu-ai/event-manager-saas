@@ -7,6 +7,7 @@
 //   塙さんの会社（caredesignworks）は前からの形：運営の Stripe に直接入る（送金なし）
 //   コンビニ決済は、運営の Stripe で使えるようになったら（審査のあと）カードと選べる（期限3日・過ぎたら Webhook が申込を取り消す）
 import { NextResponse } from 'next/server';
+import { eventAddOns, rsvAddOns } from '@/lib/addons';
 import Stripe from 'stripe';
 import { adminDb } from '@/lib/firebase-admin';
 import { cardFeeFor } from '@/lib/plans';
@@ -42,9 +43,13 @@ export async function POST(request: Request) {
     if (!rsv || rsv.status !== 'payment_pending') return NextResponse.json({ error: 'お支払いを待っている申込が見つかりません' }, { status: 404 });
     const tickets: any[] = Array.isArray(ev.tickets) ? ev.tickets : [];
     const ticket = tickets.find(t => t?.name === rsv.selectedTicket) || (tickets.length === 1 ? tickets[0] : null);
-    const amount = Math.round(Number(ticket?.price) || 0);
+    const ticketAmount = Math.round(Number(ticket?.price) || 0);
+    // 申込のときに選んだ「追加で選べるもの」（懇親会など）は、イベントの記録の金額で参加費に足す（lib/addons.ts・2026-12-02）
+    const evAddOns = eventAddOns(ev);
+    const addOnLines = rsvAddOns(rsv).filter((a) => a.when === 'apply').map((a) => evAddOns.find((x) => x.id === a.id)).filter((a): a is NonNullable<typeof a> => !!a && a.price > 0);
+    const amount = ticketAmount + addOnLines.reduce((s, a) => s + a.price, 0);
     if (!ticket || amount <= 0) return NextResponse.json({ error: 'チケットの金額が分かりません' }, { status: 400 });
-    if (Number(rsv.price) !== amount) console.warn(`⚠️ 申込の金額 ${rsv.price} とチケットの金額 ${amount} が違うので、チケットの金額で決済します: ${eventId}/${reservationId}`);
+    if (Number(rsv.price) !== ticketAmount) console.warn(`⚠️ 申込の金額 ${rsv.price} とチケットの金額 ${ticketAmount} が違うので、チケットの金額で決済します: ${eventId}/${reservationId}`);
 
     const tenantId = String(ev.tenantId || '');
     const tenantSnap = await adminDb.collection('tenants').doc(tenantId).get();
@@ -71,14 +76,15 @@ export async function POST(request: Request) {
       payment_method_types: konbini ? ['card', 'konbini'] : ['card'],
       ...(konbini ? { payment_method_options: { konbini: { expires_after_days: 3 } } } : {}),
       line_items: [
-        {
+        ...(ticketAmount > 0 ? [{
           price_data: {
             currency: 'jpy',
             product_data: { name: `${ev.title || ''} (${ticket.name || ''})` },
-            unit_amount: amount,
+            unit_amount: ticketAmount,
           },
           quantity: 1,
-        },
+        }] : []),
+        ...addOnLines.map((a) => ({ price_data: { currency: 'jpy', product_data: { name: a.name }, unit_amount: a.price }, quantity: 1 })),
       ],
       customer_email: rsv.email,
       payment_intent_data: {

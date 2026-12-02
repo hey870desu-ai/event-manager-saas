@@ -8,6 +8,8 @@
 //   経費・その他の収入は、主催者が手で入れる（tenants/{tenantId}/finance_entries）
 import { isPayLinkEvent } from "./pay-link";
 
+import { applyAddOnTotal, onsiteCash, onsiteLater } from "@/lib/addons";
+
 export type FinanceEntry = {
   id: string;
   type: "expense" | "income";
@@ -38,7 +40,9 @@ export type ReservationMoney = {
 // 1件の申込のお金
 export function reservationMoney(ev: any, r: any): ReservationMoney {
   const none = { counted: false, expected: 0, collected: 0, refund: 0, cancelKept: 0, needsCheck: 0 };
-  const price = yen(r?.price);
+  // 参加費＋申込のときに選んだもの（懇親会など・lib/addons.ts）。当日に足したものは下で別に数える
+  const price = yen(r?.price) + applyAddOnTotal(r);
+  const cash = onsiteCash(r), later = onsiteLater(r);
   const status = String(r?.status || "");
   const paidMark = r?.paymentStatus === "paid";
   const paidAmount = r?.paidAmount != null ? yen(r.paidAmount) : price;
@@ -56,8 +60,9 @@ export function reservationMoney(ev: any, r: any): ReservationMoney {
     // 事前払い（リンク・振込）で支払い済みの印のまま取り消した：返金したかは記録が無い
     return paidMark ? { ...none, needsCheck: price } : none;
   }
-  const onSite = !isPayLinkEvent(ev) && !r?.stripeSessionId && (r?.checkedIn === true || status === "attended");
-  return { ...none, counted: true, expected: price, collected: paidMark ? paidAmount : onSite ? price : 0 };
+  // 会場で払う申込は受付したら受け取り済み。ただし受付で「あとで払う」にした人（payLater）は、払った印が付くまで数えない
+  const onSite = !isPayLinkEvent(ev) && !r?.stripeSessionId && r?.payLater !== true && (r?.checkedIn === true || status === "attended");
+  return { ...none, counted: true, expected: price + cash + later, collected: (paidMark ? paidAmount : onSite ? price : 0) + cash };
 }
 
 export type MoneyTotals = {

@@ -26,6 +26,8 @@ import { where } from "firebase/firestore";
 // ★相対パスのまま維持
 import { fetchAllTenants, type Tenant } from "../../lib/tenants";
 import SourceLinksModal from "@/components/admin/SourceLinksModal";
+import RefundButtons from "@/components/admin/RefundButtons";
+import { rsvAddOns, addOnsText } from "@/lib/addons";
 
 // Icons
 import { Maximize2, Minimize2, Menu,Plus, LogOut, Calendar, MapPin, ExternalLink, Trash2, BarChart3, Users, Check, Eye, Share2, FileDown, ShieldAlert, Settings, UserPlus, X, UserCheck, ListChecks, Copy, Mail, Send, Building2, Tag, Megaphone, BarChart2, ScanBarcode, QrCode, Star,Sparkles, MessageSquare, Clock, FileText, Shield, CreditCard, ArrowRight, Lock,ScanLine,Instagram,MessageCircle,Facebook,UserX, RefreshCw, ClipboardList, Printer, BookOpen, Download, Presentation } from "lucide-react";
@@ -881,7 +883,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
     if(!r.length) { alert("データなし"); return; }
 
     // 3. CSVヘッダーの作成
-    const baseHeaders = ["ステータス", "名前", "メール", "電話", "形式", "チケット種別", "金額"];
+    const baseHeaders = ["ステータス", "名前", "メール", "電話", "形式", "チケット種別", "金額", "追加（懇親会など）"];
     const customLabels = customFields.map((f: any) => f.label);
     const headers = [...baseHeaders, ...customLabels, "申込日時"];
 
@@ -891,7 +893,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
 
       // ステータス判定
       let statusLabel = "未受付";
-      if (x.status === 'cancelled') statusLabel = "キャンセル";
+      if (x.status === 'cancelled') statusLabel = (x as any).cancelKind === 'sameday' ? "当日キャンセル" : "キャンセル";
       else if (x.checkedIn || x.status === 'attended') statusLabel = "受付済";
 
       const row = [
@@ -901,7 +903,8 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         `"${cleanPhone}"`,
         `"${x.type === 'online' ? "オンライン" : "会場"}"`,
         `"${x.selectedTicket || "通常参加"}"`,
-        `"${x.price || 0}"`
+        `"${x.price || 0}"`,
+        `"${addOnsText(x).replace(/"/g, '""')}"`
       ];
 
       // カスタム回答（配列形式とオブジェクト形式の両方に対応。200文字で切って保存された長い質問の文でも探す）
@@ -1835,6 +1838,9 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
             {(p as any).selectedTicket}
           </span>
         )}
+        {/* 追加で選んだもの（懇親会など）・飛び込み（2026-12-02） */}
+        {rsvAddOns(p).length > 0 && <div className="mt-1 text-[10px] text-amber-300">{rsvAddOns(p).map(a => a.name + (a.pay === 'later' ? '（あとで払う）' : a.when === 'onsite' && a.pay === 'cash' ? '（当日・現金）' : '')).join('・')}</div>}
+        {(p as any).walkIn && <div className="mt-1 text-[10px] text-slate-400">飛び込み</div>}
       </td>
 
       {/* 4. 会社名（PCのみ） */}
@@ -1949,14 +1955,18 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
   {cancelledParticipants.length > 0 && (
     <details className="text-xs">
       <summary className="text-red-400 cursor-pointer hover:text-red-300 font-bold">キャンセル者 ({cancelledParticipants.length}名)</summary>
-      <div className="mt-2 space-y-1 max-h-32 overflow-y-auto">
+      <div className="mt-2 space-y-1 max-h-64 overflow-y-auto">
         {cancelledParticipants.map(p => {
           const price = Number((p as any).price) || 0;
           const refund = Number(p.refundAmount) || 0;
-          const cancelFee = price - refund;
+          const decided = !((p as any).stripeSessionId && (p as any).paymentStatus === 'paid'); // カードで払い済みで、返金をまだ決めていないものは、キャンセル料を出さない
+          const cancelFee = decided ? price - refund : 0;
           return (
-            <div key={p.id} className="flex justify-between items-center text-slate-400 bg-slate-950 px-3 py-1.5 rounded">
-              <span>{p.name} <span className="text-slate-600">({p.email})</span></span>
+            <div key={p.id} className="flex justify-between items-center flex-wrap gap-2 text-slate-400 bg-slate-950 px-3 py-1.5 rounded">
+              <span>{p.name} <span className="text-slate-600">({p.email})</span>{(p as any).cancelKind === 'sameday' && <span className="text-red-300 ml-2">当日キャンセル</span>}</span>
+              {(p as any).stripeSessionId && (p as any).paymentStatus === 'paid' && currentEventForList && (
+                <RefundButtons eventId={currentEventForList.id} resId={p.id} paid={Number((p as any).paidAmount) || price} />
+              )}
               <span className="flex gap-4">
                 {price > 0 && <span>参加費: ¥{price.toLocaleString()}</span>}
                 {refund > 0 && <span className="text-yellow-500">返金: ¥{refund.toLocaleString()}</span>}

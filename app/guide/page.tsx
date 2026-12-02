@@ -420,6 +420,10 @@ export default function GuidePage() {
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">日程が決まっていない相談会や面談でも使えますか</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>使えます。イベントの編集の「基本情報」で「日程は申込のあとに決める」に印を付けてください。告知のページと受付のメールには、日付の代わりに「お申し込みのあと、ご都合をうかがって決めます」と出ます。申込フォームに「ご希望の日時」の質問を足しておくと、日程を決めやすくなります。日程は、申込の方とメールで決めてください。</p></div>
             </div>
+            <div id="faq-dayof" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">当日のキャンセルや飛び込み参加、懇親会への急な参加はどうしますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>QR受付の画面で行います。名前を押すと「当日キャンセルにする」と、懇親会などを足すボタンが出ます。お金は「現金でもらった」か「あとで払う」を選びます。飛び込みの方は、上の「飛び込み参加」から、名前とチケットだけで追加できます。追加した方は、そのまま受付済みになります。</p><p>懇親会は、イベントの編集の「追加で選べるもの」で作ります。「申込のときに選べる」に印を付けると、申込のときに選んでもらえて、カードやコンビニで払うときは参加費と一緒に先に払ってもらえます。「当日に受付で足せる」に印を付けると、受付で足せます。</p><p>カードで払い済みの方の返金は、受付ではしません。管理者が参加者リストの「キャンセル者」で、「規定どおり返金」「全額返金」「返金しない」から選びます。</p></div>
+            </div>
             <div id="faq-font" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">字を変えたり、説明文を太字や蛍光ペンで目立たせたりできますか</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>できます。イベントの編集の「字（フォント）」で、見出しと本文の字を別々に選べます。メイリオは Windows のパソコンだけで出て、スマホと Mac では似たゴシックになります。どの端末でも同じ字にしたいときは「BIZ UDPゴシック」を選んでください。</p><p>説明文は「イベント概要」で、文字を選んでからボタンを押すと、太字・斜め・蛍光ペン（黄・ピンク・水色）・文字の色（赤・青・緑）・大きい字になります。「外す」で元に戻ります。受付のメールとチラシでは、飾りを外して文字だけで出します。</p></div>

@@ -15,6 +15,7 @@ import PayLinkBox from "@/components/PayLinkBox";
 import { appliedTickets, isPayLinkEvent } from "@/lib/pay-link";
 import { cardPayModeFor } from "@/lib/card-pay";
 import { policyLines } from "@/lib/cancel-policy";
+import { eventAddOns } from "@/lib/addons";
 import { tagReservationSource } from "@/lib/page-view";
 
 type TenantData = {
@@ -116,8 +117,14 @@ export default function ReservationForm({
     : [{ id: "legacy", name: "通常参加", price: event.price === "無料" ? 0 : parseInt(event.price) || 0 }];
   const [selectedTicketId, setSelectedTicketId] = useState(tickets[0]?.id || "");
   const selectedTicket = tickets.find((t: any) => t.id === selectedTicketId) || tickets[0];
-  const isPaid = selectedTicket && selectedTicket.price > 0;
-  const priceAmount = isPaid ? selectedTicket.price : 0;
+  // 申込のときに選べる「追加で選べるもの」（懇親会など・lib/addons.ts・2026-12-02）。参加費と合わせて払う
+  const preAddOns = eventAddOns(event).filter((a) => a.preorder);
+  const [addOnIds, setAddOnIds] = useState<string[]>([]);
+  const chosenAddOns = preAddOns.filter((a) => addOnIds.includes(a.id));
+  const ticketPrice = Number(selectedTicket?.price) > 0 ? Number(selectedTicket.price) : 0;
+  const priceAmount = ticketPrice + chosenAddOns.reduce((s, a) => s + a.price, 0);
+  const isPaid = !!selectedTicket && priceAmount > 0;
+  const payLabel = [selectedTicket?.name || "参加費", ...chosenAddOns.map((a) => a.name)].join("＋");
 
   // 開催形式の判定
   const hasVenue = event.hasOffline === true; 
@@ -217,7 +224,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         createdAt: serverTimestamp(),
         emailed: false,
         checkedIn: false,
-        price: isPaid ? Number(priceAmount) || 0 : 0,
+        price: ticketPrice, // チケットの金額。追加で選んだもの（懇親会など）は addOns に別に残す
       };
 
       // 最終サニタイズ: Firestoreが受け付けない値を除去
@@ -231,6 +238,11 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       const docRef = await addDoc(collection(db, "events", safeEventId, "reservations"), sanitized);
       setNewReservationId(docRef.id);
       tagReservationSource(safeEventId, docRef.id); // どこから来たか（lib/page-view.ts）
+      // 追加で選んだもの（懇親会など）を申込に付ける。カードのときは、このあとの決済で参加費と合わせて払う
+      if (chosenAddOns.length > 0) {
+        const ar = await fetch('/api/reservation-addons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eventId: safeEventId, resId: docRef.id, ids: chosenAddOns.map((a) => a.id) }) }).catch(() => null);
+        if (!ar || !ar.ok) console.error('addons error');
+      }
 
       // ★ 改造ポイント3: 分かれ道の切り替えだっぺ！
       if (payByCard) {
@@ -280,7 +292,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
               replyMessage: event.replyMessage || "",
               preSurveyUrl: event.preSurveyUrl || "",
               hasPreSurveyFields: !!(event.preSurveyFields?.length > 0),
-              eventPrice: isPaid ? `${priceAmount}円（当日会場にてお支払い）` : "無料"
+              eventPrice: isPaid ? `${priceAmount}円（${payLabel}・当日会場にてお支払い）` : (chosenAddOns.length ? `無料（${payLabel}）` : "無料")
             }),
           });
         } catch (mailError) { 
@@ -441,6 +453,23 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
   </div>
 </div>
 {/* --- ここまでチケット選択セクション --- */}
+{preAddOns.length > 0 && (
+  <div className="space-y-3 mb-8">
+    <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-800 pb-2">追加で申し込む</h3>
+    {preAddOns.map((a) => {
+      const on = addOnIds.includes(a.id);
+      return (
+        <label key={a.id} className={`p-4 rounded-xl border flex justify-between items-center gap-3 cursor-pointer transition-all ${on ? "bg-slate-800/80" : "bg-slate-900 hover:bg-slate-800/40"}`} style={{ borderColor: on ? themeColor : '#334155' }}>
+          <span className="flex items-center gap-3">
+            <input type="checkbox" checked={on} onChange={() => setAddOnIds((prev) => on ? prev.filter((x) => x !== a.id) : [...prev, a.id])} className="w-5 h-5" style={{ accentColor: themeColor }} />
+            <span className={`font-bold ${on ? "text-white" : "text-slate-400"}`}>{a.name}</span>
+          </span>
+          <span className="font-mono font-black text-lg" style={{ color: on ? themeColor : '#64748b' }}>{a.price === 0 ? "無料" : `+¥${a.price.toLocaleString()}`}</span>
+        </label>
+      );
+    })}
+  </div>
+)}
                     
                     {/* ▼▼▼ 基本情報（必須3項目のみに修正） ▼▼▼ */}
                     <div className="space-y-6">
@@ -626,7 +655,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
                         <div>
                           <p className="font-bold text-white mb-1">お支払い</p>
                           <p className="leading-relaxed">
-                            {priceAmount.toLocaleString()}円（{selectedTicket?.name || "参加費"}）。
+                            {priceAmount.toLocaleString()}円（{payLabel}）。
                             {isPayLinkEvent(event)
                               ? "お申し込みのあとに表示されるご案内に沿って、事前にお支払いください（受付のメールにもお送りします）。"
                               : cardMode === "card"

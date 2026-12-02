@@ -13,6 +13,8 @@ import { safePayUrl } from "../lib/pay-link";
 import { fetchTenantData, type Tenant } from "../lib/tenants";
 import GenreFields from "@/components/GenreFields";
 import RichTextEditor from "@/components/RichTextEditor";
+import AddOnsEditor from "@/components/AddOnsEditor";
+import type { AddOn } from "@/lib/addons";
 import { FONT_OPTIONS, plainToRich, richToPlain, sanitizeRich } from "@/lib/rich-text";
 import type { ProgramItem, StallItem } from "@/components/templates/genre/common";
 
@@ -129,6 +131,7 @@ export default function EventForm({ event, onSuccess, isFreePlan= false }: Props
     lecturerProfile: "",
     lecturerImage: "",
     content: "",
+    addOns: [] as AddOn[], // 追加で選べるもの（懇親会など）
     contentRich: "", // 説明文の飾り（lib/rich-text.ts・2026-12-02）
     fontHeading: "", // 字（見出し）
     fontBody: "", // 字（本文）
@@ -300,6 +303,7 @@ useEffect(() => {
         content: event.content || "",
         contentRich: event.contentRich ? sanitizeRich(event.contentRich) : plainToRich(event.content || ""),
         fontHeading: event.fontHeading || "",
+        addOns: Array.isArray(event.addOns) ? event.addOns : [],
         fontBody: event.fontBody || "",
         
         hasOffline: event.hasOffline ?? true,
@@ -914,6 +918,9 @@ useEffect(() => {
     </button>
   </div>
 </div>
+
+{/* 追加で選べるもの（懇親会など・components/AddOnsEditor.tsx・2026-12-02） */}
+<AddOnsEditor value={formData.addOns} onChange={(v) => setFormData((prev) => ({ ...prev, addOns: v }))} />
 
 {/* 参加費の払い方（有料のチケットがあるときだけ） */}
 {tickets.some(t => t.price > 0) && (
