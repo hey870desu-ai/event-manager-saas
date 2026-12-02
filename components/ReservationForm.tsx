@@ -44,6 +44,7 @@ type Props = {
   tenant?: any;
   onSuccess?: (id: string) => void;
   embed?: boolean; // ★Lステップ等への組み込み用: 「参加する」ボタン無しでフォームを直接表示
+  ctaColor?: string; // 「参加する」ボタンの色（ジャンル別のテンプレートが自分の色を渡す・2026-12-02）。無ければいつものグラデーション
 };
 
 export default function ReservationForm({
@@ -53,6 +54,7 @@ export default function ReservationForm({
   tenantData,
   onSuccess,
   tenant,
+  ctaColor,
   embed
 }: Props) {
   // --- 🏆 【1段目】まずは「材料」を揃えるっぺ（一番上に持ってくる！） ---
@@ -318,8 +320,8 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       <button
   onClick={() => setIsOpen(true)}
   /* 背景は塙さんこだわりのDXグラデーションだばい */
-  style={{ background: 'linear-gradient(135deg, #FF0080 0%, #7928CA 100%)' }}
-  className="w-full group relative flex items-center justify-center gap-3 px-8 py-5 text-white font-bold rounded-2xl shadow-xl transition-all hover:scale-[1.05] active:scale-[0.98] overflow-hidden"
+  style={{ background: ctaColor || 'linear-gradient(135deg, #FF0080 0%, #7928CA 100%)' }}
+  className={`w-full group relative flex items-center justify-center gap-3 px-8 py-5 text-white font-bold ${ctaColor ? "rounded" : "rounded-2xl"} shadow-xl transition-all hover:scale-[1.05] active:scale-[0.98] overflow-hidden`}
 >
   {/* ▼▼▼ ちらっと光るエフェクト（ここが魔法の筋だっぺ！） ▼▼▼ */}
   <div className="absolute top-0 -left-[100%] h-full w-full bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-[-25deg] transition-all duration-700 group-hover:left-[100%] pointer-events-none" />

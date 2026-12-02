@@ -127,8 +127,8 @@ export default function GuidePage() {
 
         <Section id="prepare" step="1" title="準備" lead="イベント名・日時・会場・内容を入れると、告知のページと申込フォームができます。">
           <Feature id="theme" title="デザインを選ぶだけで、告知のページができます" path="管理画面の「＋新規イベント」（作ったイベントは、カードを押すと直せます）"
-            media={<div className="space-y-8"><div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"><Phone fluid name="theme-medical" alt="Medical のデザインの告知ページ" /><Phone fluid name="theme-pop" alt="Pop のデザインの告知ページ" /><Phone fluid name="theme-editorial" alt="Editorial のデザインの告知ページ" /><Phone fluid name="theme-nature" alt="Nature のデザインの告知ページ" /></div><Part name="editor-theme" alt="イベントの編集のデザインテーマ。11種類から選ぶ" /></div>}>
-            <p>11種類のデザインから選べます。医療・福祉向け、やわらかいポップ、雑誌風など、イベントの雰囲気に合わせて切り替えられます。</p>
+            media={<div className="space-y-8"><div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"><Phone fluid name="theme-medical" alt="Medical のデザインの告知ページ" /><Phone fluid name="theme-pop" alt="Pop のデザインの告知ページ" /><Phone fluid name="theme-editorial" alt="Editorial のデザインの告知ページ" /><Phone fluid name="theme-nature" alt="Nature のデザインの告知ページ" /></div><Part name="editor-theme" alt="イベントの編集のデザインテーマ。15種類から選ぶ" /></div>}>
+            <p>15種類のデザインから選べます。医療・福祉向け、やわらかいポップ、雑誌風のほか、音楽ライブ、発表会・演奏会、マルシェ・お祭り、スポーツ向けもあります。イベントの雰囲気に合わせて切り替えられます。</p><p>音楽ライブなどのジャンル向けのデザインを選ぶと、編集の画面に、そのジャンルに合わせた欄が出ます。発表会は曲目、マルシェは出店の一覧、スポーツは持ち物を入れられます。出演者は「講師・登壇者」、種目や前売・当日の料金は「チケット」で作ります。</p>
             <p>スマホでもパソコンでも読みやすい形で表示されます。講師の紹介やタイムスケジュール、会場の地図も入ります。</p>
             <p>公開したイベントのページは、Google などの検索にも出ます。会員だけの研修などで出したくないときは、イベントの編集の「公開ステータス」の下にある「検索に出さない」に印を付けます。</p>
           </Feature>

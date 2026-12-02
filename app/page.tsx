@@ -148,7 +148,7 @@ export default function Home() {
       <div className="in">
         <div className="statcard"><div className="stats">
           <div className="stat"><b>10分</b><span>告知ページができるまで</span></div>
-          <div className="stat"><b>11種</b><span>選べるデザイン</span></div>
+          <div className="stat"><b>15種</b><span>選べるデザイン</span></div>
           <div className="stat"><b>{FEE}%</b><span>カード・コンビニの手数料</span></div>
           <div className="stat"><b>0円</b><span>イベント1件まで</span></div>
         </div></div>
@@ -163,7 +163,7 @@ export default function Home() {
               <p>入れるのは、ふだん案内の紙に書いていることだけ。保存すると、申込ができるページのURLが出ます。</p>
               <ol className="steps">
                 <li><div><b>名前・日時・場所を入れる</b><span>定員やチケットの値段も、ここで。</span></div></li>
-                <li><div><b>デザインを選ぶ</b><span>11種から、ひと押しで着せ替え。</span></div></li>
+                <li><div><b>デザインを選ぶ</b><span>15種から、ひと押しで着せ替え。</span></div></li>
                 <li><div><b>URL を配る</b><span>LINE・メール・SNS へ。チラシとQRも自動でできます。</span></div></li>
               </ol>
               <div className="both"><span>パソコンでも</span><span>スマホでも</span></div>
@@ -205,7 +205,7 @@ export default function Home() {
           <div style={{ textAlign: "center", maxWidth: 640, margin: "96px auto 0" }}>
             <div className="eyebrow">デザイン</div>
             <h3 style={{ fontSize: "clamp(24px,3vw,32px)", lineHeight: 1.35 }}>作るのではなく<wbr />選ぶだけ</h3>
-            <p>経営セミナーから親子の工作教室まで。イベントに合う見た目を11種から選べます。</p>
+            <p>経営セミナーから音楽ライブや地域のお祭りまで。イベントに合う見た目を15種から選べます。</p>
           </div>
           <div className="strip"><div className="track">
             {[0, 1].map((round) => DESIGNS.map(([k, name]) => (

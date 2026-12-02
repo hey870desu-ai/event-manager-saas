@@ -16,6 +16,11 @@ import NatureLayout from "@/components/templates/NatureLayout";
 import ClaudeCodeLayout from "@/components/templates/ClaudeCodeLayout";
 import ExecutiveLayout from "@/components/templates/ExecutiveLayout";
 import EditorialLayout from "@/components/templates/EditorialLayout";
+// ジャンル別（2026-12-02）：音楽ライブ・発表会・マルシェ・スポーツ
+import LiveLayout from "@/components/templates/LiveLayout";
+import RecitalLayout from "@/components/templates/RecitalLayout";
+import MarcheLayout from "@/components/templates/MarcheLayout";
+import SportLayout from "@/components/templates/SportLayout";
 
 // 親からデータをもらうための型定義
 type Props = {
@@ -96,6 +101,12 @@ export default function EventClient({ event, tenant, eventId, tenantId }: Props)
   if (theme === "editorial") {
     return <EditorialLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;
   }
+
+  // ★ジャンル別（2026-12-02）
+  if (theme === "live") return <LiveLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;
+  if (theme === "recital") return <RecitalLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;
+  if (theme === "marche") return <MarcheLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;
+  if (theme === "sport") return <SportLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;
 
   // ★デフォルト（Tech / Dark）
   return <TechLayout event={event} tenant={tenant} eventId={eventId} tenantId={tenantId} />;

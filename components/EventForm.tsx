@@ -11,6 +11,16 @@ import { Save, Calendar, MapPin, User, Video, Mail, Globe, AlignLeft, Layout, Im
   CheckCircle, Building2, Smile, Sparkles, RefreshCcw, ClipboardList, CreditCard } from "lucide-react";
 import { safePayUrl } from "../lib/pay-link";
 import { fetchTenantData, type Tenant } from "../lib/tenants";
+import GenreFields from "@/components/GenreFields";
+import type { ProgramItem, StallItem } from "@/components/templates/genre/common";
+
+// ジャンル別のテンプレートの選ぶカード（2026-12-02）
+const GENRE_CARDS = [
+  { value: "live", label: "Live（音楽ライブ）", note: "ライブ・コンサート・DJ", bg: "radial-gradient(120% 80% at 100% 0%, rgba(255,46,136,.7), transparent 60%), radial-gradient(90% 70% at 0% 100%, rgba(0,229,255,.5), transparent 60%), #0b0b10", fg: "#ffffff", accent: "#ff2e88", sample: "NIGHT GROOVE  01.23" },
+  { value: "recital", label: "Recital（発表会・演奏会）", note: "ピアノ・バレエ・吹奏楽", bg: "#f7f5f0", fg: "#7a1f2b", accent: "#b04a57", sample: "第15回 ピアノ発表会" },
+  { value: "marche", label: "Marche（マルシェ・お祭り）", note: "お祭り・手づくり市・フリマ", bg: "repeating-linear-gradient(90deg, #e63b2e 0 14px, #fff 14px 28px) top / 100% 14px no-repeat, #fffdf6", fg: "#1f5fbf", accent: "#1f5fbf", sample: "てづくりマルシェ" },
+  { value: "sport", label: "Sport（スポーツ）", note: "ランニング・ヨガ・運動教室", bg: "repeating-linear-gradient(-62deg, #10151f 0 22px, #ff6a00 22px 28px, #10151f 28px 60px)", fg: "#ffffff", accent: "#ff6a00", sample: "リレーマラソン 4.18" },
+];
 
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com"; 
 
@@ -129,6 +139,11 @@ export default function EventForm({ event, onSuccess, isFreePlan= false }: Props
     ogpImage: "",
 
     theme: "dark",
+    // ジャンル別のテンプレートの欄（2026-12-02・components/GenreFields.tsx）
+    program: [] as ProgramItem[],
+    stalls: [] as StallItem[],
+    bringItems: "",
+    priceNote: "",
     
     replyTemplateId: "default",
     adminTemplateId: "default",
@@ -287,6 +302,10 @@ useEffect(() => {
         zoomGuideUrl: event.zoomGuideUrl || "",
         ogpImage: event.ogpImage || "",
         theme: event.theme || "dark",
+        program: Array.isArray(event.program) ? event.program : [],
+        stalls: Array.isArray(event.stalls) ? event.stalls : [],
+        bringItems: event.bringItems || "",
+        priceNote: event.priceNote || "",
         replyTemplateId: event.replyTemplateId || "default",
         adminTemplateId: event.adminTemplateId || "default",
         // 👇 ここに3つ追加（既存データがあれば読み込む）
@@ -1374,8 +1393,28 @@ useEffect(() => {
             {formData.theme === 'editorial' && <div className="absolute top-2 right-2 text-[#B83B3B]"><CheckCircle size={16}/></div>}
           </label>
 
+          {/* 12〜15. ジャンル別（2026-12-02 塙さん「音楽イベントとか幅広く」） */}
+          {GENRE_CARDS.map((g) => (
+            <label key={g.value} className={`cursor-pointer relative rounded-xl border-2 p-4 transition-all flex flex-col gap-3 ${formData.theme === g.value ? "bg-slate-900 shadow-lg" : "bg-slate-950 border-slate-800 opacity-60 hover:opacity-100 hover:border-slate-600"}`} style={formData.theme === g.value ? { borderColor: g.accent } : undefined}>
+              <input type="radio" name="theme" value={g.value} checked={formData.theme === g.value} onChange={handleChange} className="hidden" />
+              <div className="w-full h-20 rounded-lg relative overflow-hidden flex items-end p-2" style={{ background: g.bg }}>
+                <span className="text-[11px] font-black leading-tight" style={{ color: g.fg }}>{g.sample}</span>
+              </div>
+              <div>
+                <div className="font-bold text-sm" style={{ color: formData.theme === g.value ? g.accent : "#cbd5e1" }}>{g.label}</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{g.note}</div>
+              </div>
+              {formData.theme === g.value && <div className="absolute top-2 right-2" style={{ color: g.accent }}><CheckCircle size={16}/></div>}
+            </label>
+          ))}
+
         </div>
       </div>
+
+      <GenreFields
+        value={{ theme: formData.theme, program: formData.program, stalls: formData.stalls, bringItems: formData.bringItems, priceNote: formData.priceNote }}
+        onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+      />
 
       {/* 2. 会場 */}
       <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
