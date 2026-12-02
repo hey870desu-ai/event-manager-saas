@@ -11,6 +11,7 @@ import Link from "next/link";
 import { answerEntries, answerValue, customAnswerValue, fieldOptions, answerText } from "@/lib/survey-answers";
 import { ArrowLeft, Printer, FileDown, Lock } from "lucide-react";
 import { isPayLinkEvent } from "@/lib/pay-link";
+import SourceTable from "@/components/admin/SourceTable";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -446,6 +447,14 @@ export default function EventReportView({ data, isSuper }: { data: ReportData; i
                         </div>
                       ))}
                     </div>
+                  </section>
+                )}
+
+                {/* 集客の入口（components/admin/SourceTable.tsx）。数えはじめる前のイベントには出さない */}
+                {(event.pageViewsBySource || data.reservations.some((x: any) => x.source)) && (
+                  <section className="report-block mb-6">
+                    <h2 className="text-base font-black border-l-4 border-indigo-600 pl-2 mb-2">集客の入口</h2>
+                    <SourceTable events={[event]} reservations={data.reservations.map((x: any) => ({ ...x, eventId: event.id }))} tone="light" />
                   </section>
                 )}
 

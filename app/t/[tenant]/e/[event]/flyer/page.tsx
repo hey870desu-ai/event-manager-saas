@@ -50,7 +50,8 @@ export default function FlyerPage() {
 
   const themeColor = tenant?.themeColor || "#3b82f6";
   const orgName = tenant?.orgName || tenant?.name || "";
-  const eventUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/t/${tenantId}/e/${eventId}`;
+  // チラシのQRは「チラシのQR」の入口で数える（lib/traffic-source.ts）
+  const eventUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/t/${tenantId}/e/${eventId}?from=qr`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=${encodeURIComponent(eventUrl)}`;
 
   const lecturers = event.lecturers || (event.lecturer ? [{ name: event.lecturer, title: event.lecturerTitle, image: event.lecturerImage }] : []);

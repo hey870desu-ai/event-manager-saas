@@ -15,6 +15,7 @@ import PayLinkBox from "@/components/PayLinkBox";
 import { appliedTickets, isPayLinkEvent } from "@/lib/pay-link";
 import { cardPayModeFor } from "@/lib/card-pay";
 import { policyLines } from "@/lib/cancel-policy";
+import { tagReservationSource } from "@/lib/page-view";
 
 type TenantData = {
   id?: string;           // ★これを追加
@@ -227,6 +228,7 @@ const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
       // 1. まずFirestoreに保存
       const docRef = await addDoc(collection(db, "events", safeEventId, "reservations"), sanitized);
       setNewReservationId(docRef.id);
+      tagReservationSource(safeEventId, docRef.id); // どこから来たか（lib/page-view.ts）
 
       // ★ 改造ポイント3: 分かれ道の切り替えだっぺ！
       if (payByCard) {

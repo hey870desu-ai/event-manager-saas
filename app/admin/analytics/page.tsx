@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SourceTable from "@/components/admin/SourceTable";
 import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
@@ -356,6 +357,12 @@ export default function AnalyticsPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* 集客の入口（どこから来たか・components/admin/SourceTable.tsx） */}
+      <div className="bg-slate-900/50 p-6 rounded-2xl border border-slate-800">
+        <h3 className="text-sm font-bold text-white mb-4">集客の入口</h3>
+        <SourceTable events={filteredEvents} reservations={filteredReservations} />
       </div>
 
       {/* グラフ: 2段目 */}

@@ -25,6 +25,7 @@ import { where } from "firebase/firestore";
 
 // ★相対パスのまま維持
 import { fetchAllTenants, type Tenant } from "../../lib/tenants";
+import SourceLinksModal from "@/components/admin/SourceLinksModal";
 
 // Icons
 import { Maximize2, Minimize2, Menu,Plus, LogOut, Calendar, MapPin, ExternalLink, Trash2, BarChart3, Users, Check, Eye, Share2, FileDown, ShieldAlert, Settings, UserPlus, X, UserCheck, ListChecks, Copy, Mail, Send, Building2, Tag, Megaphone, BarChart2, ScanBarcode, QrCode, Star,Sparkles, MessageSquare, Clock, FileText, Shield, CreditCard, ArrowRight, Lock,ScanLine,Instagram,MessageCircle,Facebook,UserX, RefreshCw, ClipboardList, Printer, BookOpen, Download, Presentation } from "lucide-react";
@@ -248,6 +249,7 @@ export default function AdminDashboard() {
   const [newAdminTenantId, setNewAdminTenantId] = useState(""); 
   
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sourceEv, setSourceEv] = useState<any>(null); // 入口ごとのURL を開いているイベント
   const [copiedApplyId, setCopiedApplyId] = useState<string | null>(null); // 申し込みフォーム(/apply)URLコピー用
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
@@ -1038,6 +1040,13 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-600 font-sans">
+      {sourceEv && (
+        <SourceLinksModal
+          ev={sourceEv}
+          onClose={() => setSourceEv(null)}
+          onSaved={(links) => setEvents((prev) => prev.map((x) => (x.id === sourceEv.id ? ({ ...x, sourceLinks: links } as EventData) : x)))}
+        />
+      )}
       {/* ▼▼▼ 1. このスタイル定義を追加してください ▼▼▼ */}
       <style>{`
         @keyframes burnEffect {
@@ -1493,6 +1502,16 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                    >
                        {copiedId===ev.id?<Check size={18} className="text-emerald-500"/>:<Share2 size={18}/>}
                        <span className="hidden lg:inline">URL</span>
+                   </button>
+
+                   {/* 入口ごとのURL（どこから来たか・components/admin/SourceLinksModal.tsx） */}
+                   <button
+                     onClick={(e) => { e.stopPropagation(); setSourceEv(ev); }}
+                     className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 px-4 py-2.5 rounded-lg text-slate-600 transition-all border border-slate-300 shadow-sm font-bold text-xs"
+                     title="LINE・Instagram などに貼る、入口ごとのURL"
+                   >
+                       <Share2 size={18}/>
+                       <span className="hidden lg:inline">入口</span>
                    </button>
                    
                    <button 

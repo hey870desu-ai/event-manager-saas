@@ -420,6 +420,10 @@ export default function GuidePage() {
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">日程が決まっていない相談会や面談でも使えますか</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>使えます。イベントの編集の「基本情報」で「日程は申込のあとに決める」に印を付けてください。告知のページと受付のメールには、日付の代わりに「お申し込みのあと、ご都合をうかがって決めます」と出ます。申込フォームに「ご希望の日時」の質問を足しておくと、日程を決めやすくなります。日程は、申込の方とメールで決めてください。</p></div>
             </div>
+            <div id="faq-source" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">どこから来た人が申し込んだかを知りたい</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>分析の画面の「集客の入口」に、LINE・Instagram・チラシのQR・検索などの入口ごとに、見た数・申込数・申込率が出ます。イベントのまとめにも、そのイベントの分が出ます。</p><p>イベントの一覧の「入口」を押すと、LINE や Instagram に貼る入口ごとのURLをコピーできます。「商工会の会報」のように、自分で入口を足すこともできます。チラシのQRは、はじめから「チラシのQR」で数えます。ふつうのURLでも、LINE・Instagram・Facebook のアプリで開いた人や、検索から来た人は分かります。</p></div>
+            </div>
             <div id="faq-copy" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">自分に送った控えが届きません</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>メールを送るとき、いちばん下の「控えを自分にも送る」に印が付いているかを見てください。印を外して送ると、控えは届きません。控えは、件名の頭に【控え】と付いて届きます。</p></div>
