@@ -286,3 +286,7 @@
 /* 一番上の数字の欄も、グラデーションの枠で囲む（2026-12-02 塙さん「ここにも枠つけて」） */
 .kzlp .statframe { position: relative; margin-top: -64px; }
 .kzlp .gframe > .gin.statcard { margin-top: 0; box-shadow: none; }
+/* 枠の中の数字を、枠と同じグラデーションの文字にする（2026-12-02 塙さん「飾り文字で強調」） */
+.kzlp .gframe .stat b, .kzlp .gframe .price .amt { background: linear-gradient(115deg, #7a73ff 0%, #a960ee 30%, #ff5996 70%, #ff9a3d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; font-weight: 500; width: fit-content; }
+.kzlp .gframe .price .amt small { -webkit-text-fill-color: var(--muted); color: var(--muted); }
+.kzlp .gframe.dk h3 { background: linear-gradient(115deg, #b3adff 0%, #d9a8ff 35%, #ff8fbf 70%, #ffc27a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; width: fit-content; }
