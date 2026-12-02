@@ -11,6 +11,13 @@ import { ShieldCheck, Lock, Mail, Send, Loader2 } from "lucide-react";
 // 今はハードコードですが、将来的にはDB管理にします
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com";
 
+// ログインのあと戻る先：受付の画面（係のスマホで開く・?next=/admin/scan?event=…）だけ戻す。ほかは管理画面
+function afterLoginPath() {
+  if (typeof window === "undefined") return "/admin";
+  const next = new URLSearchParams(window.location.search).get("next") || "";
+  return /^\/admin\/scan(\?event=[A-Za-z0-9_-]{1,64})?$/.test(next) ? next : "/admin";
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [tenantId, setTenantId] = useState("");
@@ -57,7 +64,7 @@ export default function LoginPage() {
       // ★スーパー管理者は無条件で通過（初期設定用）
       if (currentEmailClean === superAdminEmailClean) {
          console.log("Super Admin Login detected.");
-         router.push("/admin");
+         router.push(afterLoginPath());
          return; 
       }
 
@@ -68,7 +75,7 @@ export default function LoginPage() {
       if (userSnap.exists()) {
         // 会員なら管理画面へ
         console.log("Login successful:", user.email);
-        router.push("/admin"); 
+        router.push(afterLoginPath()); 
       } else {
         // ★ 未登録ならオンボーディング画面へご案内！
         console.log("新規ユーザーです。登録画面へ移動します。");

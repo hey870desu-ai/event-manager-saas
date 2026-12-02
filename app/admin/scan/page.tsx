@@ -10,9 +10,18 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, User, Calendar, ArrowLeft, ScanBarcode, ShieldAlert, Search, XCircle, Users, Clock, MoreHorizontal, UserPlus } from "lucide-react";
 import { PersonModal, WalkInModal } from "@/components/admin/Reception";
-import { eventAddOns, rsvAddOns } from "@/lib/addons";
+import { eventAddOns, rsvAddOns, applyAddOnTotal } from "@/lib/addons";
+import CameraScanner, { type ScanOutcome, StaffLinkModal, primeScanAudio } from "@/components/admin/CameraScanner";
+import { Camera, Smartphone } from "lucide-react";
 
 const SUPER_ADMIN_EMAIL = "hey870desu@gmail.com";
+
+// 受付・キャンセルの時刻（日本時間の 13:02）
+const hm = (v: any): string => {
+  const d = v?.toDate ? v.toDate() : v ? new Date(v) : null;
+  if (!d || isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
+};
 
 type Reservation = {
   id: string;
@@ -51,7 +60,10 @@ export default function AdminScanPage() {
 
   // スキャン
   const [inputCode, setInputCode] = useState("");
-  const [scanResult, setScanResult] = useState<{ type: 'success' | 'already' | 'error' | 'not_found'; name: string; company?: string; role?: string; message: string } | null>(null);
+  const [scanResult, setScanResult] = useState<ScanOutcome | null>(null);
+  // カメラで読む（スマホ・タブレット・components/admin/CameraScanner.tsx・2026-12-02）
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [staffLinkOpen, setStaffLinkOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const scanCooldown = useRef(false);
@@ -60,7 +72,7 @@ export default function AdminScanPage() {
   // 1. 権限チェック
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user?.email) { router.push("/admin/login"); return; }
+      if (!user?.email) { router.push(`/admin/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
       const email = user.email.replace(/\s+/g, '').toLowerCase();
       const superEmail = SUPER_ADMIN_EMAIL.replace(/\s+/g, '').toLowerCase();
 
@@ -101,6 +113,9 @@ export default function AdminScanPage() {
         .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       setEvents(list);
       // 今日のイベントがあれば自動選択
+      // 「係のスマホで開く」の URL（?event=…）で来たときは、そのイベントを選ぶ
+      const fromUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('event') : null;
+      if (!selectedEventId && fromUrl && list.some(e => e.id === fromUrl)) { setSelectedEventId(fromUrl); return; }
       if (!selectedEventId && list.length > 0) {
         const today = new Date().toISOString().slice(0, 10);
         const todayEvent = list.find(e => e.date === today);
@@ -127,12 +142,19 @@ export default function AdminScanPage() {
   }, [selectedEventId, events]);
 
   // 4. スキャン処理（高速・連続対応）
-  const processCheckIn = useCallback(async (code: string) => {
-    const cleanId = code.trim();
-    if (!cleanId || !selectedEventId || isProcessing) return;
+  //   読んだ結果を返す（カメラの画面が緑・黄・赤で出す）
+  const processCheckIn = useCallback(async (code: string): Promise<ScanOutcome | null> => {
+    // QR は申込の番号。URL の形で来たときは最後の部分を使う
+    const cleanId = code.trim().split(/[/?#]/).filter(Boolean).pop() || "";
+    if (!cleanId || !selectedEventId || isProcessing) return null;
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(cleanId)) {
+      const r: ScanOutcome = { type: 'not_found', name: '', message: 'この受付のQRではありません' };
+      setScanResult(r);
+      return r;
+    }
 
     // 連続スキャン防止（同じIDを2秒以内に再スキャン）
-    if (scanCooldown.current && lastScannedId.current === cleanId) return;
+    if (scanCooldown.current && lastScannedId.current === cleanId) return null;
 
     setIsProcessing(true);
     setScanResult(null);
@@ -143,9 +165,10 @@ export default function AdminScanPage() {
       const resSnap = await getDoc(resRef);
 
       if (!resSnap.exists()) {
-        setScanResult({ type: 'not_found', name: '', message: `ID「${cleanId.slice(0, 8)}...」が見つかりません` });
+        const r: ScanOutcome = { type: 'not_found', name: '', message: 'このイベントの申込が見つかりません', detail: '別のイベントの受講票かもしれません' };
+        setScanResult(r);
         setIsProcessing(false);
-        return;
+        return r;
       }
 
       const resData = resSnap.data();
@@ -157,16 +180,18 @@ export default function AdminScanPage() {
       // 既に受付済み
       // キャンセルした申込は受付しない（2026-12-02）
       if (resData.status === 'cancelled') {
-        setScanResult({ type: 'error', name: resData.name || '', message: 'キャンセル済みの申込です' });
-        return;
+        const r: ScanOutcome = { type: 'error', name: resData.name || '', message: 'キャンセル済みの申込です', detail: hm(resData.cancelledAt) ? `${hm(resData.cancelledAt)} にキャンセル` : '' };
+        setScanResult(r);
+        return r;
       }
       if (resData.checkedIn === true || resData.status === 'attended') {
-        setScanResult({ type: 'already', name: participantName, company: companyName, role: roleName, message: '受付済みです' });
+        const r: ScanOutcome = { type: 'already', name: participantName, company: companyName, role: roleName, message: '受付済みです', detail: hm(resData.attendedAt) ? `${hm(resData.attendedAt)} に受付` : '' };
+        setScanResult(r);
         setIsProcessing(false);
         lastScannedId.current = cleanId;
         scanCooldown.current = true;
         setTimeout(() => { scanCooldown.current = false; }, 2000);
-        return;
+        return r;
       }
 
       // 受付実行（checkedInとstatusの両方を更新して整合性を保つ）
@@ -176,21 +201,33 @@ export default function AdminScanPage() {
         attendedAt: new Date().toISOString(),
       });
 
-      setScanResult({ type: 'success', name: participantName, company: companyName, role: roleName, message: '受付完了！' });
+      // チケット・懇親会など・払い方（受付の係が、その場でお金をもらうか分かるように）
+      const tags: string[] = [];
+      if (resData.selectedTicket) tags.push(String(resData.selectedTicket));
+      rsvAddOns(resData).forEach((a) => tags.push(a.name));
+      const due = (Number(resData.price) || 0) + applyAddOnTotal(resData);
+      let pay = '';
+      if (resData.paymentStatus === 'paid') pay = '払い済み';
+      else if (due > 0) pay = selectedEvent?.payMode === 'link' ? `未払い ¥${due.toLocaleString()}` : `当日 ¥${due.toLocaleString()} をいただく`;
+      const r: ScanOutcome = { type: 'success', name: participantName, company: companyName, role: roleName, message: '受付しました', tags, pay };
+      setScanResult(r);
       lastScannedId.current = cleanId;
       scanCooldown.current = true;
       setTimeout(() => { scanCooldown.current = false; }, 2000);
+      return r;
 
     } catch (error) {
       console.error("CheckIn Error:", error);
-      setScanResult({ type: 'error', name: '', message: 'エラーが発生しました' });
+      const r: ScanOutcome = { type: 'error', name: '', message: 'エラーが起きました', detail: '通信を確かめて、もう一度映してください' };
+      setScanResult(r);
+      return r;
     } finally {
       setIsProcessing(false);
       setInputCode("");
-      // 自動的に入力欄にフォーカスを戻す（連続スキャン対応）
-      setTimeout(() => inputRef.current?.focus(), 100);
+      // 入力欄にフォーカスを戻す（バーコードリーダー用。スマホではキーボードが出るので戻さない）
+      if (typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches) setTimeout(() => inputRef.current?.focus(), 100);
     }
-  }, [selectedEventId, isProcessing]);
+  }, [selectedEventId, selectedEvent, isProcessing]);
 
   // 受付取り消し
   const handleUndoCheckIn = async (participantId: string, participantName: string) => {
@@ -254,20 +291,20 @@ export default function AdminScanPage() {
 
       {/* ヘッダー */}
       <header className="bg-[#0f1219] border-b border-slate-800 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 min-h-14 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <Link href="/admin" className="p-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-white transition-colors">
               <ArrowLeft size={18}/>
             </Link>
             <ScanBarcode size={20} className="text-indigo-400"/>
-            <h1 className="text-sm font-bold text-white">QR受付</h1>
+            <h1 className="text-sm font-bold text-white whitespace-nowrap">QR受付</h1>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
             {/* イベント選択 */}
             <select
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
-              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-indigo-500 max-w-[250px]"
+              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-indigo-500 max-w-[250px] min-w-0"
             >
               <option value="">イベントを選択...</option>
               {events.map(ev => (
@@ -315,6 +352,7 @@ export default function AdminScanPage() {
 
               {/* スキャン入力 */}
               <div className="bg-[#151926] p-5 rounded-2xl border border-slate-800">
+                <button type="button" onClick={() => { primeScanAudio(); setCameraOpen(true); }} className="w-full mb-3 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-base font-bold flex items-center justify-center gap-2"><Camera size={20}/>カメラで読む</button>
                 <form onSubmit={handleSubmit}>
                   <div className="relative">
                     <input
@@ -324,7 +362,6 @@ export default function AdminScanPage() {
                       onChange={(e) => setInputCode(e.target.value)}
                       placeholder="QRコード / ID入力"
                       className="w-full bg-[#0B0D17] border border-slate-700 rounded-xl py-4 pl-12 pr-20 text-lg text-white placeholder-slate-600 focus:border-indigo-500 outline-none transition-all"
-                      autoFocus
                     />
                     <ScanBarcode className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={20}/>
                     <button type="submit" disabled={isProcessing || !inputCode}
@@ -334,6 +371,7 @@ export default function AdminScanPage() {
                   </div>
                 </form>
                 <p className="text-[10px] text-slate-600 mt-2 text-center">バーコードリーダーで読み取ると自動で受付されます</p>
+                <button type="button" onClick={() => setStaffLinkOpen(true)} className="mt-3 w-full py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs flex items-center justify-center gap-1.5"><Smartphone size={14}/>係のスマホで開く</button>
               </div>
 
               {/* スキャン結果バナー */}
@@ -529,6 +567,12 @@ export default function AdminScanPage() {
       )}
       {walkOpen && selectedEvent && (
         <WalkInModal event={selectedEvent} eventId={selectedEventId} me={auth.currentUser?.email || ""} onClose={() => setWalkOpen(false)} onToast={showToast} />
+      )}
+      {cameraOpen && selectedEvent && (
+        <CameraScanner eventTitle={selectedEvent.title || ""} counter={`${checkedInCount} / ${totalCount}`} onCode={processCheckIn} onClose={() => setCameraOpen(false)} />
+      )}
+      {staffLinkOpen && selectedEvent && (
+        <StaffLinkModal eventId={selectedEventId} eventTitle={selectedEvent.title || ""} onClose={() => setStaffLinkOpen(false)} />
       )}
       {toast && <div className="fixed left-1/2 -translate-x-1/2 bottom-6 z-[210] bg-white text-slate-900 rounded-lg px-4 py-2.5 text-sm shadow-xl" role="status">{toast}</div>}
     </div>

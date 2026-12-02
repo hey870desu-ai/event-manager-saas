@@ -314,8 +314,9 @@ export default function GuidePage() {
 
         <Section id="checkin" step="3" title="当日" lead="受付は、参加者のQRコードを読み取るだけです。">
           <Feature title="QRコードで受付する" path="管理画面の「当日受付」で、イベントを選ぶ" side
-            media={<Phones><Phone name="checkin" alt="当日受付の画面。QRコードの読み取り、受付の進み具合、名前で探して受付するボタン" /></Phones>}>
-            <p>参加者がスマホで受付のメールのQRコード（参加証）を見せ、主催者のスマホで読み取ると受付済みになります。バーコードリーダーも使えます。</p>
+            media={<Phones><Phone name="checkin" alt="当日受付の画面。カメラで読むボタン、QRコードの入力、名前で探して受付するボタン" /><Phone name="checkin-camera" alt="カメラでQRコードを読んだあとの画面。緑の画面に名前とチケット、払い方が出る" /></Phones>}>
+            <p>参加者がスマホで受付のメールのQRコード（参加証）を見せ、「カメラで読む」を押したスマホやタブレットに映すと受付済みになります。読めたら緑の画面で名前とチケット、払い方が出て、音とバイブで知らせます。バーコードリーダーも使えます。</p>
+            <p>受付の係のスマホでも使えます。「係のスマホで開く」のQRを係のスマホで読むと、そのイベントの受付の画面が開きます（管理者として登録してある方だけ）。</p>
             <p>名前で探して受付することもできます。受付の進み具合は、その場で分かります。</p>
           </Feature>
         </Section>
@@ -423,6 +424,10 @@ export default function GuidePage() {
             <div id="faq-dayof" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">当日のキャンセルや飛び込み参加、懇親会への急な参加はどうしますか</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>QR受付の画面で行います。名前を押すと「当日キャンセルにする」と、懇親会などを足すボタンが出ます。お金は「現金でもらった」か「あとで払う」を選びます。飛び込みの方は、上の「飛び込み参加」から、名前とチケットだけで追加できます。追加した方は、そのまま受付済みになります。</p><p>懇親会は、イベントの編集の「追加で選べるもの」で作ります。「申込のときに選べる」に印を付けると、申込のときに選んでもらえて、カードやコンビニで払うときは参加費と一緒に先に払ってもらえます。「当日に受付で足せる」に印を付けると、受付で足せます。</p><p>カードで払い済みの方の返金は、受付ではしません。管理者が参加者リストの「キャンセル者」で、「規定どおり返金」「全額返金」「返金しない」から選びます。</p></div>
+            </div>
+            <div id="faq-camera" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">スマホやタブレットのカメラで受付できますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>できます。当日受付の画面で「カメラで読む」を押し、参加者のQRコードを枠に映してください。緑は受付できた、黄色はすでに受付済み、赤はキャンセル済みや別のイベントのQRです。当日払いの方には、いただく金額も出ます。</p><p>受付の係のスマホで使うときは、「係のスマホで開く」のQRを係のスマホで読んでください。係の方は、先に設定の「スタッフ・管理者招待」で登録しておいてください。カメラが使えないときは、ブラウザの設定でこのページのカメラを「許可」にしてください。</p></div>
             </div>
             <div id="faq-font" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">字を変えたり、説明文を太字や蛍光ペンで目立たせたりできますか</h3>

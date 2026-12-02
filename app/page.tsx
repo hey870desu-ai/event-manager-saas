@@ -11,7 +11,7 @@ import { SITE_URL, softwareJsonLd } from "@/lib/site";
 import { PLANS, withTax, CARD_FEE_RATE, EXTRA_ADMIN_PRICE, INCLUDED_ADMINS } from "@/lib/plans";
 import "./home-lp.css";
 
-// SNS に貼ったときのカード（2026-12-01 塙さん「LPのように綺麗に表示したい」）。絵は public/og-top.jpg（1200×630・LP の一番上と同じ見た目）
+// SNS に貼ったときのカード（2026-12-01 塙さん「LPのように綺麗に表示したい」・12/2 今の LP の一番上（細い字・グラデーションの枠）に合わせて作り直し、SNS の古い絵が残らないよう名前を og-top-2.jpg に）。1200×630
 //   トップページだけに付ける（イベントのページは主催者の絵を使う・app/t/[tenant]/e/[event]/page.tsx）
 const OG_TITLE = "イベントのLPを簡単作成｜イベントシステム絆太郎";
 const OG_DESC = "告知ページ・申込・参加費・当日のQR受付・お礼のメールまで、ひとつの画面で。カードもコンビニ払いも使えます。";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     description: OG_DESC,
     siteName: "イベントシステム絆太郎",
     url: `${SITE_URL}/`,
-    images: [{ url: "/og-top.jpg", width: 1200, height: 630, alt: "イベントのLPを簡単作成 イベントシステム絆太郎" }],
+    images: [{ url: "/og-top-2.jpg", width: 1200, height: 630, alt: "イベントのLPを簡単作成 イベントシステム絆太郎" }],
     locale: "ja_JP",
     type: "website",
   },
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: OG_TITLE,
     description: OG_DESC,
-    images: ["/og-top.jpg"],
+    images: ["/og-top-2.jpg"],
   },
 };
 

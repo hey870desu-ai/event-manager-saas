@@ -14,7 +14,7 @@ const IMG: Record<string, [number, number]> = {
   "editor-tickets": [1600, 1457], "editor-cancel": [1200, 421], "flyer": [1200, 1693],
   "apply-complete": [600, 1542], "editor-mail": [1600, 1166], "participants": [1600, 1125],
   "editor-presurvey": [1600, 773], "presurvey": [600, 1298], "mail-send": [1600, 1125],
-  "checkin": [600, 1298], "survey-qr": [816, 1228], "survey": [600, 1789], "survey-results": [1600, 1125],
+  "checkin": [600, 1298], "checkin-camera": [600, 1298], "survey-qr": [816, 1228], "survey": [600, 1789], "survey-results": [1600, 1125],
   "report-top": [1400, 1518], "report-survey": [1400, 1096], "kizuna-list": [1600, 1188],
   "newsletter": [1600, 1375], "card-scan": [600, 1298], "analytics": [1600, 1125], "staff": [900, 1554],
   "mail-delivery": [1520, 1084],
