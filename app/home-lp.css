@@ -274,3 +274,12 @@
   .kzlp .sec-h h2 { font-size: min(30px, calc((100vw - 40px) / 12)); }
   .kzlp .hero h1 { font-size: min(7.2vw, 40px); }
 }
+/* Stripe のページの「グラデーションの枠」（2026-12-02 塙さん）。太い虹色の枠の中に白い（暗い）面。料金と「決済は Stripe だから安心」に使う */
+.kzlp .gframe { padding: 10px; border-radius: 8px; background: linear-gradient(115deg, #7a73ff 0%, #a960ee 28%, #ff5996 64%, #ffb84d 100%); box-shadow: 0 30px 60px -30px rgba(90, 50, 170, .45); }
+.kzlp .gframe > .gin { border-radius: 4px; background: var(--white); }
+.kzlp .gframe > .gin.prices { padding: 18px; }
+.kzlp .gframe .price { border-radius: 4px; }
+.kzlp .gframe .price.hi { outline: 0; border: 1px solid var(--line); box-shadow: none; background: #f7f6ff; }
+.kzlp .gframe.dk { margin-top: 28px; box-shadow: 0 30px 60px -30px rgba(255, 89, 150, .35); }
+.kzlp .gframe.dk > .gin.safe { margin-top: 0; border: 0; background: #0a2540; }
+@media (max-width: 520px) { .kzlp .gframe { padding: 6px; } .kzlp .gframe > .gin.prices { padding: 10px; } }

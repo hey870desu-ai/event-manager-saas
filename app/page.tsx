@@ -346,7 +346,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className="safe">
+          <div className="gframe dk"><div className="gin safe">
             <div className="safe-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg></div>
             <div>
               <h3><span className="nw">決済は Stripe（ストライプ）</span><wbr />だから安心</h3>
@@ -356,7 +356,7 @@ export default function Home() {
               <h3>決済会社との<wbr />契約はいりません</h3>
               <p>自分でカード会社や決済会社と契約しなくても、管理画面から受け取り口座を登録するだけ。Stripe の本人確認がすめば、参加費の受け付けをはじめられます。</p>
             </div>
-          </div>
+          </div></div>
           <div className="methods"><span>クレジットカード</span><span>ファミリーマート</span><span>ローソン</span><span>ミニストップ</span><span>セイコーマート</span><span>当日払い</span><span>Square・PayPay のリンク</span></div>
         </div>
       </section>
@@ -396,7 +396,7 @@ export default function Home() {
             <div className="eyebrow">料金</div>
             <h2>使い方に合わせて<wbr />3つから</h2>
           </div>
-          <div className="prices">
+          <div className="gframe"><div className="gin prices">
             <div className="price">
               <div className="nm">スポット</div>
               <div className="amt">{yen(SPOT)}<small> / 1イベント</small></div>
@@ -415,7 +415,7 @@ export default function Home() {
               <ul><li>支部・拠点を増やせる</li><li>拠点ごと・全体の集計</li><li>管理の人は何人でも</li><li>優先のサポート</li></ul>
               <Link className="btn o" href="/contact">複数の拠点で使う</Link>
             </div>
-          </div>
+          </div></div>
           <p className="free">金額は税込です。年払いなら2か月分おトク。フリー（イベント1件まで）でお試しいただけます。</p>
         </div>
       </section>
