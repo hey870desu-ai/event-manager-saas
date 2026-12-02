@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -202,7 +203,7 @@ export default function ClaudeCodeLayout({ event, tenant, eventId, tenantId }: P
               ▸ event.info
             </h2>
             <div className="prose prose-invert max-w-none font-medium text-[#C8C8C8] leading-relaxed whitespace-pre-wrap">
-              {event.content}
+              <RichText event={event} />
             </div>
           </section>
 

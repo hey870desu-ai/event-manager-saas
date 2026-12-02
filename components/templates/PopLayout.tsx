@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -159,7 +160,7 @@ export default function PopLayout({ event, tenant, eventId, tenantId }: Props) {
                 EVENT INFO
               </h2>
               <div className="prose prose-lg prose-slate max-w-none font-medium text-slate-700 leading-loose whitespace-pre-wrap">
-                 {event.content}
+                 <RichText event={event} />
               </div>
            </section>
 

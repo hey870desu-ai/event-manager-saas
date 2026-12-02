@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Copy, Check, Facebook, Twitter } from "lucide-react";
 import PayLinkBox from "@/components/PayLinkBox";
+import RichText from "@/components/RichText";
 import { eventDate } from "@/lib/event-date";
 import { isScheduleLater, SCHEDULE_LATER_TEXT } from "@/lib/event-schedule";
 
@@ -129,8 +130,8 @@ export function ContactAndFooter({ event, tenant, tenantId, tone = "light", font
   );
 }
 
-// 本文（説明文）。改行をそのまま
-export function Body({ text, className = "" }: { text?: string; className?: string }) {
-  if (!text) return null;
-  return <div className={`whitespace-pre-wrap leading-[1.95] ${className}`}>{text}</div>;
+// 本文（説明文）。改行をそのまま・飾りがあれば飾りつき（components/RichText.tsx）
+export function Body({ event, className = "" }: { event: any; className?: string }) {
+  if (!event?.content && !event?.contentRich) return null;
+  return <div className={`whitespace-pre-wrap leading-[1.95] ${className}`}><RichText event={event} /></div>;
 }

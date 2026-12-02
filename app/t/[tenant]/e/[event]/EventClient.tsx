@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { countPageView } from "@/lib/page-view";
+import FontScope from "@/components/FontScope";
 import { db } from "@/lib/firebase"; 
 
 // 3つのデザインをすべて読み込みます
@@ -30,7 +31,14 @@ type Props = {
   tenantId: string;
 };
 
-export default function EventClient({ event, tenant, eventId, tenantId }: Props) {
+// 字（フォント）の選択をテンプレートの上から当てる（components/FontScope.tsx・2026-12-02）
+export default function EventClient(props: Props) {
+  // 暗いテンプレートでは、蛍光ペンを「はっきりした下地に濃い字」にする（app/globals.css の .kz-dark）
+  const dark = ["dark", "claude", "executive", "live"].includes(props.event?.theme || "dark");
+  return <div className={dark ? "kz-dark" : undefined}><FontScope event={props.event}><EventClientInner {...props} /></FontScope></div>;
+}
+
+function EventClientInner({ event, tenant, eventId, tenantId }: Props) {
   const processed = useRef(false);
 
   // 1. PVカウント (データを受け取った時点で実行)

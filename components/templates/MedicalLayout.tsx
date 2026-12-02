@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -264,7 +265,7 @@ export default function MedicalLayout({ event, tenant, eventId, tenantId }: Prop
             <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600"><ClipboardList size={22} /></div>
             <h2 className="text-xl font-bold text-slate-800">イベント概要</h2>
           </div>
-          <div className="text-slate-600 leading-8 whitespace-pre-wrap text-base">{event.content}</div>
+          <div className="text-slate-600 leading-8 whitespace-pre-wrap text-base"><RichText event={event} /></div>
         </div>
 
         {/* ---- Timeline Section ---- */}

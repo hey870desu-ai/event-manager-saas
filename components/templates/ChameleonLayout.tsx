@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState, useEffect, useRef } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -192,7 +193,7 @@ export default function ChameleonLayout({ event, tenant, eventId, tenantId }: Pr
                 <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight">イベント概要</h2>
               </div>
               <div className="prose prose-slate max-w-none text-slate-700 leading-8 whitespace-pre-wrap font-medium text-lg">
-                {event.content}
+                <RichText event={event} />
               </div>
             </div>
 

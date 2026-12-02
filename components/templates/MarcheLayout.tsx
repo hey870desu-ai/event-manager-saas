@@ -45,10 +45,10 @@ export default function MarcheLayout({ event, tenant, eventId, tenantId }: Genre
       </header>
 
       <main className="max-w-3xl mx-auto px-5 pb-6">
-        {event.content && (
+        {(event.content || event.contentRich) && (
           <section className="py-8">
             <Label>どんな催し？</Label>
-            <Body text={event.content} className="text-[15px] font-medium" />
+            <Body event={event} className="text-[15px] font-medium" />
           </section>
         )}
 

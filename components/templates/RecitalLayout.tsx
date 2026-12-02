@@ -63,10 +63,10 @@ export default function RecitalLayout({ event, tenant, eventId, tenantId }: Genr
           </section>
         )}
 
-        {event.content && (
+        {(event.content || event.contentRich) && (
           <section className="py-12 border-b" style={{ borderColor: RULE }}>
             <Label en="GREETING" ja="ごあいさつ" />
-            <Body text={event.content} className="text-[15px]" />
+            <Body event={event} className="text-[15px]" />
           </section>
         )}
 

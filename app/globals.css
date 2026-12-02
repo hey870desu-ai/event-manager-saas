@@ -69,3 +69,24 @@ body {
     transform: translate(0, 0) scale(1);
   }
 }
+
+/* 説明文の飾り（components/RichText.tsx・lib/rich-text.ts・2026-12-02）。白い背景でも黒い背景でも読める色 */
+.k-hl-y { background: linear-gradient(transparent 58%, rgba(255, 225, 0, .5) 58%); }
+.k-hl-p { background: linear-gradient(transparent 58%, rgba(255, 105, 170, .38) 58%); }
+.k-hl-b { background: linear-gradient(transparent 58%, rgba(0, 190, 255, .35) 58%); }
+.k-red { color: #e5484d; }
+.k-blue { color: #3b82f6; }
+.k-green { color: #22a35a; }
+.k-big { font-size: 1.3em; }
+.kz-rich b { font-weight: 700; }
+.kz-rich i { font-style: italic; }
+.kz-rich-ed:empty::before { content: attr(data-placeholder); color: #64748b; }
+.kz-rich-ed b { font-weight: 700; }
+.kz-rich-ed i { font-style: italic; }
+.kz-dark .k-hl-y, .kz-dark .k-hl-p, .kz-dark .k-hl-b { color: #111827; padding: 0 .15em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.kz-dark .k-hl-y { background: #ffe14d; }
+.kz-dark .k-hl-p { background: #ff9ccb; }
+.kz-dark .k-hl-b { background: #7fdcff; }
+.kz-dark .k-red { color: #ff7a8a; }
+.kz-dark .k-blue { color: #7fb2ff; }
+.kz-dark .k-green { color: #5fd38d; }

@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import Link from "next/link";
 import ReservationForm from "@/components/ReservationForm";
@@ -228,7 +229,7 @@ if (submitted) {
             </div>
             <div className="prose prose-slate max-w-none">
               <div className="whitespace-pre-wrap text-slate-700 leading-[1.8] font-medium text-lg">
-                {event.content}
+                <RichText event={event} />
               </div>
             </div>
           </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -197,7 +198,7 @@ if (submitted) {
               <div className="flex-1">
                  <div className="flex items-center gap-2 font-bold tracking-[0.2em] text-xs mb-3" style={{ color: themeColor }}><AlignLeft size={14} /> セミナー内容</div>
                  <div className="bg-slate-900/30 p-4 rounded-xl border border-white/5 mb-4">
-                    <div className="text-slate-300 text-sm leading-7 whitespace-pre-wrap tracking-wide font-light">{event.content}</div>
+                    <div className="text-slate-300 text-sm leading-7 whitespace-pre-wrap tracking-wide font-light"><RichText event={event} /></div>
                  </div>
                  {event.timeTable && (
                    <div className="mt-6">

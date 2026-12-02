@@ -12,6 +12,8 @@ import { Save, Calendar, MapPin, User, Video, Mail, Globe, AlignLeft, Layout, Im
 import { safePayUrl } from "../lib/pay-link";
 import { fetchTenantData, type Tenant } from "../lib/tenants";
 import GenreFields from "@/components/GenreFields";
+import RichTextEditor from "@/components/RichTextEditor";
+import { FONT_OPTIONS, plainToRich, richToPlain, sanitizeRich } from "@/lib/rich-text";
 import type { ProgramItem, StallItem } from "@/components/templates/genre/common";
 
 // ジャンル別のテンプレートの選ぶカード（2026-12-02）
@@ -127,6 +129,9 @@ export default function EventForm({ event, onSuccess, isFreePlan= false }: Props
     lecturerProfile: "",
     lecturerImage: "",
     content: "",
+    contentRich: "", // 説明文の飾り（lib/rich-text.ts・2026-12-02）
+    fontHeading: "", // 字（見出し）
+    fontBody: "", // 字（本文）
     
     hasOffline: true,
     hasOnline: false,
@@ -293,6 +298,9 @@ useEffect(() => {
         lecturerProfile: event.lecturerProfile || "",
         lecturerImage: event.lecturerImage || "",
         content: event.content || "",
+        contentRich: event.contentRich ? sanitizeRich(event.contentRich) : plainToRich(event.content || ""),
+        fontHeading: event.fontHeading || "",
+        fontBody: event.fontBody || "",
         
         hasOffline: event.hasOffline ?? true,
         hasOnline: event.hasOnline ?? false,
@@ -1416,6 +1424,28 @@ useEffect(() => {
         onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
       />
 
+      {/* 字（フォント）の選択（components/FontScope.tsx・2026-12-02 塙さん） */}
+      <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800 space-y-4">
+        <h3 className="text-white font-bold flex items-center gap-2 text-lg"><Palette size={20} className="text-indigo-400"/> 字（フォント）</h3>
+        <p className="text-xs text-slate-400">見出しと本文を別々に選べます。「テンプレートのまま」なら、今までどおりです。</p>
+        <div className="grid md:grid-cols-2 gap-4">
+          {([["fontHeading", "見出しの字"], ["fontBody", "本文の字"]] as const).map(([name, label]) => {
+            const cur = FONT_OPTIONS.find((f) => f.key === formData[name]);
+            return (
+              <div key={name}>
+                <label className="block text-xs text-slate-500 mb-2" htmlFor={`font-${name}`}>{label}</label>
+                <select id={`font-${name}`} name={name} value={formData[name]} onChange={handleChange} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-white">
+                  {FONT_OPTIONS.filter((f) => name === "fontHeading" || !f.headOnly).map((f) => <option key={f.key} value={f.key}>{f.name}</option>)}
+                </select>
+                <p className="text-sm text-slate-200 mt-2 truncate" style={{ fontFamily: cur?.css || undefined }}>{cur?.key ? (name === "fontHeading" ? formData.title || "イベントの題名" : "こちらの字で本文が出ます。") : ""}</p>
+                {cur?.note && <p className="text-[11px] text-slate-500 mt-1">{cur.note}</p>}
+              </div>
+            );
+          })}
+        </div>
+        {(() => { const fams = FONT_OPTIONS.filter((f) => f.google && (f.key === formData.fontHeading || f.key === formData.fontBody)).map((f) => `family=${f.google}`); return fams.length ? <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?${fams.join("&")}&display=swap`} /> : null; })()}
+      </div>
+
       {/* 2. 会場 */}
       <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
         <h3 className="text-white font-bold flex items-center gap-2 mb-6 text-lg"><MapPin size={20} className="text-orange-400"/> 会場・アクセス</h3>
@@ -1507,15 +1537,12 @@ useEffect(() => {
           
           {/* A. イベント概要（横幅 100% で広々と！） */}
           <div className="w-full">
-            <label className="block text-sm text-slate-400 font-bold mb-3 flex items-center gap-2">
-              <AlignLeft size={18} className="text-indigo-400"/> イベント概要 (HTML対応)
+            <label className="block text-sm font-bold text-slate-300 mb-3 flex items-center gap-2">
+              <AlignLeft size={18} className="text-indigo-400"/> イベント概要
             </label>
-            <textarea 
-              name="content" 
-              value={formData.content} 
-              onChange={handleChange} 
-              rows={6} 
-              className="w-full bg-slate-950 border border-slate-700 rounded-xl p-4 text-white font-sans text-base leading-relaxed focus:border-indigo-500 outline-none shadow-inner" 
+            <RichTextEditor
+              value={formData.contentRich}
+              onChange={(html) => setFormData((prev) => ({ ...prev, contentRich: html, content: richToPlain(html) }))}
               placeholder="イベントの詳細情報を入力してください..."
             />
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState, useEffect } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -199,7 +200,7 @@ export default function LPLayout({ event, tenant, eventId, tenantId }: Props) {
           <div className="w-16 h-1 bg-blue-600 mx-auto mt-4 rounded-full" />
         </div>
         <div className="bg-white rounded-2xl p-8 md:p-12 shadow-lg border border-slate-100">
-          <div className="text-slate-700 leading-8 whitespace-pre-wrap font-medium text-lg">{event.content}</div>
+          <div className="text-slate-700 leading-8 whitespace-pre-wrap font-medium text-lg"><RichText event={event} /></div>
         </div>
       </section>
 

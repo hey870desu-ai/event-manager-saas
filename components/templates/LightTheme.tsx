@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import { Calendar, MapPin, Clock, User, ArrowRight, Share2 } from "lucide-react";
 import ReservationForm from "@/components/ReservationForm"; 
 
@@ -74,7 +75,7 @@ export default function LightTheme({ event, tenant }: Props) {
            <section>
              <h2 className="text-2xl font-bold text-slate-900 mb-4 pb-2 border-b border-slate-200">イベント概要</h2>
              <div className="prose prose-slate max-w-none text-slate-600 leading-relaxed whitespace-pre-wrap">
-               {event.content}
+               <RichText event={event} />
              </div>
            </section>
 

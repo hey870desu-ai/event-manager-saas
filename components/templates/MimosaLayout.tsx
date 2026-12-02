@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -166,7 +167,7 @@ export default function MimosaLayout({ event, tenant, eventId, tenantId }: Props
 
             <section>
               <div className="flex items-center gap-2 font-bold text-xs mb-6 text-yellow-600 uppercase"><AlignLeft size={14} /> イベント詳細</div>
-              <div className="text-slate-700 leading-8 whitespace-pre-wrap font-medium">{event.content}</div>
+              <div className="text-slate-700 leading-8 whitespace-pre-wrap font-medium"><RichText event={event} /></div>
               {event.timeTable && (
                 <div className="mt-8 p-8 bg-white rounded-[2rem] border border-yellow-50 text-sm leading-8 whitespace-pre-wrap">{event.timeTable}</div>
               )}

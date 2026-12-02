@@ -43,10 +43,10 @@ export default function SportLayout({ event, tenant, eventId, tenantId }: GenreP
       <main className="max-w-3xl mx-auto px-5">
         {event.ogpImage && <img src={event.ogpImage} alt="" className="w-full h-auto rounded mt-6" />}
 
-        {event.content && (
+        {(event.content || event.contentRich) && (
           <section className="py-9 border-b border-slate-200">
             <Label>大会について</Label>
-            <Body text={event.content} className="text-[15px]" />
+            <Body event={event} className="text-[15px]" />
           </section>
         )}
 

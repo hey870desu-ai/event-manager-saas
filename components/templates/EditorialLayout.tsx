@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -244,7 +245,7 @@ export default function EditorialLayout({ event, tenant, eventId, tenantId }: Pr
             {/* Drop cap on first paragraph (simulated via styling) */}
             <div className={`text-base leading-loose whitespace-pre-wrap first-letter:text-7xl first-letter:font-bold first-letter:mr-3 first-letter:float-left first-letter:leading-none first-letter:mt-1 ${serifJp.className}`}
                  style={{ color: TEXT, letterSpacing: "0.02em", fontWeight: 400 }}>
-              {event.content}
+              <RichText event={event} />
             </div>
           </article>
 

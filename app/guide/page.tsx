@@ -420,6 +420,10 @@ export default function GuidePage() {
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">日程が決まっていない相談会や面談でも使えますか</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>使えます。イベントの編集の「基本情報」で「日程は申込のあとに決める」に印を付けてください。告知のページと受付のメールには、日付の代わりに「お申し込みのあと、ご都合をうかがって決めます」と出ます。申込フォームに「ご希望の日時」の質問を足しておくと、日程を決めやすくなります。日程は、申込の方とメールで決めてください。</p></div>
             </div>
+            <div id="faq-font" className="scroll-mt-24 py-5 border-t border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">字を変えたり、説明文を太字や蛍光ペンで目立たせたりできますか</h3>
+              <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>できます。イベントの編集の「字（フォント）」で、見出しと本文の字を別々に選べます。メイリオは Windows のパソコンだけで出て、スマホと Mac では似たゴシックになります。どの端末でも同じ字にしたいときは「BIZ UDPゴシック」を選んでください。</p><p>説明文は「イベント概要」で、文字を選んでからボタンを押すと、太字・斜め・蛍光ペン（黄・ピンク・水色）・文字の色（赤・青・緑）・大きい字になります。「外す」で元に戻ります。受付のメールとチラシでは、飾りを外して文字だけで出します。</p></div>
+            </div>
             <div id="faq-source" className="scroll-mt-24 py-5 border-t border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 leading-snug mb-2 text-balance [word-break:auto-phrase]">どこから来た人が申し込んだかを知りたい</h3>
               <div className="text-[15px] md:text-base text-slate-700 leading-[1.9] space-y-2"><p>分析の画面の「集客の入口」に、LINE・Instagram・チラシのQR・検索などの入口ごとに、見た数・申込数・申込率が出ます。イベントのまとめにも、そのイベントの分が出ます。</p><p>イベントの一覧の「入口」を押すと、LINE や Instagram に貼る入口ごとのURLをコピーできます。「商工会の会報」のように、自分で入口を足すこともできます。チラシのQRは、はじめから「チラシのQR」で数えます。ふつうのURLでも、LINE・Instagram・Facebook のアプリで開いた人や、検索から来た人は分かります。</p></div>

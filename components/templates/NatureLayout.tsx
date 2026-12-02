@@ -1,5 +1,6 @@
 "use client";
 
+import RichText from "@/components/RichText"; // 説明文の飾り（2026-12-02）
 import React, { useState } from "react";
 import ReservationForm from "@/components/ReservationForm";
 import PayLinkBox from "@/components/PayLinkBox";
@@ -175,7 +176,7 @@ export default function NatureLayout({ event, tenant, eventId, tenantId }: Props
         </div>
         <div className="bg-white rounded-2xl p-8 md:p-12 shadow-sm border border-stone-100">
           <div className="text-stone-600 leading-[2] whitespace-pre-wrap text-base" style={{ fontFamily: "'Hiragino Kaku Gothic ProN', sans-serif" }}>
-            {event.content}
+            <RichText event={event} />
           </div>
         </div>
       </section>

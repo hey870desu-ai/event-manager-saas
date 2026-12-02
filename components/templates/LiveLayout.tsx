@@ -71,10 +71,10 @@ export default function LiveLayout({ event, tenant, eventId, tenantId }: GenrePr
         )}
 
         {/* 説明 */}
-        {event.content && (
+        {(event.content || event.contentRich) && (
           <section className="py-10 border-b border-white/10">
             <Label>ABOUT</Label>
-            <Body text={event.content} className="text-[15px] opacity-90" />
+            <Body event={event} className="text-[15px] opacity-90" />
           </section>
         )}
 
