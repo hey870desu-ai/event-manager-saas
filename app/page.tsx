@@ -61,6 +61,7 @@ function Duo({ pc, sp, pcAlt, spAlt }: { pc: string; sp: string; pcAlt: string; 
 }
 
 const DESIGNS: [string, string][] = [
+  ["live", "音楽ライブ"], ["recital", "発表会・演奏会"], ["marche", "マルシェ・お祭り"], ["sport", "スポーツ"],
   ["pop", "ポップ"], ["executive", "エグゼクティブ"], ["corporate", "コーポレート"], ["editorial", "雑誌風"],
   ["lp", "集客特化"], ["mimosa", "ミモザ"], ["claude", "ターミナル"], ["chameleon", "カメレオン"],
 ];
@@ -205,7 +206,7 @@ export default function Home() {
           <div style={{ textAlign: "center", maxWidth: 640, margin: "96px auto 0" }}>
             <div className="eyebrow">デザイン</div>
             <h3 style={{ fontSize: "clamp(24px,3vw,32px)", lineHeight: 1.35 }}>作るのではなく<wbr />選ぶだけ</h3>
-            <p>経営セミナーから音楽ライブや地域のお祭りまで。イベントに合う見た目を15種から選べます。</p>
+            <p style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>経営セミナーから音楽ライブ、<wbr />地域のお祭りまで。<wbr />イベントに合う見た目を<span className="nw">15種から選べます。</span></p>
           </div>
           <div className="strip"><div className="track">
             {[0, 1].map((round) => DESIGNS.map(([k, name]) => (
@@ -215,6 +216,16 @@ export default function Home() {
               </figure>
             )))}
           </div></div>
+
+          <div className="feat rev">
+            <Duo pc="rich-pc" sp="rich-sp" pcAlt="イベントの編集で字を選ぶ画面" spAlt="蛍光ペンと色で飾った説明文" />
+            <div className="txt">
+              <div className="eyebrow">字と飾り</div>
+              <h3>字も<wbr />目立たせたい言葉も<wbr />思いどおりに</h3>
+              <p style={{ wordBreak: "keep-all", overflowWrap: "anywhere" }}>見出しと本文の字を、<wbr />明朝・丸ゴシック・<span className="nw">手書き風</span>・メイリオなど<span className="nw">9種から</span>選べます。<wbr />説明文は、<wbr />文字を選んで<wbr />ボタンを押すだけで<wbr />飾れます。</p>
+              <ul><li>太字・斜め・蛍光ペン・文字の色・大きい字</li><li>暗いデザインでも読みやすい色に自動で変わる</li><li>受付のメールとチラシは、<wbr />読みやすい文字だけで出る</li></ul>
+            </div>
+          </div>
 
           <div className="feat">
             <div className="txt">
