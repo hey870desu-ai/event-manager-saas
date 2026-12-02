@@ -283,3 +283,6 @@
 .kzlp .gframe.dk { margin-top: 28px; box-shadow: 0 30px 60px -30px rgba(255, 89, 150, .35); }
 .kzlp .gframe.dk > .gin.safe { margin-top: 0; border: 0; background: #0a2540; }
 @media (max-width: 520px) { .kzlp .gframe { padding: 6px; } .kzlp .gframe > .gin.prices { padding: 10px; } }
+/* 一番上の数字の欄も、グラデーションの枠で囲む（2026-12-02 塙さん「ここにも枠つけて」） */
+.kzlp .statframe { position: relative; margin-top: -64px; }
+.kzlp .gframe > .gin.statcard { margin-top: 0; box-shadow: none; }

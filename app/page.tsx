@@ -147,12 +147,12 @@ export default function Home() {
       </header>
 
       <div className="in">
-        <div className="statcard"><div className="stats">
+        <div className="gframe statframe"><div className="gin statcard"><div className="stats">
           <div className="stat"><b>10分</b><span>告知ページができるまで</span></div>
           <div className="stat"><b>15種</b><span>選べるデザイン</span></div>
           <div className="stat"><b>{FEE}%</b><span>カード・コンビニの手数料</span></div>
           <div className="stat"><b>0円</b><span>イベント1件まで</span></div>
-        </div></div>
+        </div></div></div>
       </div>
 
       <section className="blk" id="easy">
