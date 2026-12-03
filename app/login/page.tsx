@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { signInWithPopup, GoogleAuthProvider, sendSignInLinkToEmail } from "firebase/auth"; // Google認証用
+import InAppBrowserNotice from "@/components/InAppBrowserNotice";
+import { inAppBrowser, InAppKind } from "@/lib/in-app-browser";
 import { db,auth } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
@@ -50,7 +52,10 @@ const handleEmailLogin = async (e: React.FormEvent) => {
   const [error, setError] = useState("");
   const router = useRouter();
 
+  const [inApp, setInApp] = useState<InAppKind | null>(null);
   const handleGoogleLogin = async () => {
+    const k = inAppBrowser();
+    if (k) { setInApp(k); return; } // LINE などの中では Google が断る
     setLoading(true);
     setError("");
     
@@ -131,6 +136,7 @@ const handleEmailLogin = async (e: React.FormEvent) => {
               </>
             )}
           </button>
+          {inApp && <InAppBrowserNotice kind={inApp} hint="メールアドレスでのログインは、このままでもできます。" />}
           {/* Googleログインボタンのすぐ下に差し込み！ */}
           
           {mailSent ? (

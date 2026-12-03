@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import InAppBrowserNotice from "@/components/InAppBrowserNotice";
+import { inAppBrowser, InAppKind } from "@/lib/in-app-browser";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { useRouter } from "next/navigation";
@@ -14,8 +16,11 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [mailSent, setMailSent] = useState(false);
+  const [inApp, setInApp] = useState<InAppKind | null>(null);
 
   const handleGoogleSignUp = async () => {
+    const k = inAppBrowser();
+    if (k) { setInApp(k); return; } // LINE などの中では Google が断る
     setLoading(true);
     setError("");
 
@@ -143,6 +148,8 @@ export default function RegisterPage() {
                 </>
               )}
             </button>
+
+            {inApp && <InAppBrowserNotice kind={inApp} hint="下のメールアドレスでの登録は、このままでもできます。" />}
 
             {/* 区切り線 */}
             <div className="relative">

@@ -27,7 +27,20 @@ import { where } from "firebase/firestore";
 import { fetchAllTenants, type Tenant } from "../../lib/tenants";
 import SourceLinksModal from "@/components/admin/SourceLinksModal";
 import RefundButtons from "@/components/admin/RefundButtons";
-import { rsvAddOns, addOnsText } from "@/lib/addons";
+import { rsvAddOns, addOnsText, applyAddOnTotal, onsiteCash, onsiteLater } from "@/lib/addons";
+import { reservationMoney } from "@/lib/finance";
+// 参加費＋懇親会など（申込のときに選んだ分・当日に足した分）。参加者リストの金額はこれで出す（2026-12-03 塙さん）
+const ticketYen = (p: any) => Math.max(0, Math.round(Number(p?.price) || 0));
+const totalYen = (p: any) => ticketYen(p) + applyAddOnTotal(p) + onsiteCash(p) + onsiteLater(p);
+// 取り消した申込のキャンセル料。カードで払い済みで返金をまだ決めていないものは出さない
+const cancelFeeOf = (p: any) => {
+  const price = ticketYen(p) + applyAddOnTotal(p), refund = Math.max(0, Number(p?.refundAmount) || 0);
+  if (p?.stripeSessionId) {
+    if (p.paymentStatus !== 'refunded' && p.paymentStatus !== 'no_refund') return 0;
+    return Math.max(0, (Number(p.paidAmount) || price) - refund);
+  }
+  return Math.max(0, price - refund);
+};
 
 // Icons
 import { Maximize2, Minimize2, Menu,Plus, LogOut, Calendar, MapPin, ExternalLink, Trash2, BarChart3, Users, Check, Eye, Share2, FileDown, ShieldAlert, Settings, UserPlus, X, UserCheck, ListChecks, Copy, Mail, Send, Building2, Tag, Megaphone, BarChart2, ScanBarcode, QrCode, Star,Sparkles, MessageSquare, Clock, FileText, Shield, CreditCard, ArrowRight, Lock,ScanLine,Instagram,MessageCircle,Facebook,UserX, RefreshCw, ClipboardList, Printer, BookOpen, Download, Presentation } from "lucide-react";
@@ -1790,8 +1803,9 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         <div className="flex flex-col gap-1">
           {/* 金額の表示 */}
           <span className="text-white font-black text-sm md:text-base">
-            ¥{(Number((p as any).price) || 0).toLocaleString()}
+            ¥{totalYen(p).toLocaleString()}
           </span>
+          {totalYen(p) !== ticketYen(p) && <span className="text-[10px] text-slate-400">参加費 ¥{ticketYen(p).toLocaleString()}＋{rsvAddOns(p).map(a => a.name).join("・")}</span>}
           
           {/* 支払いステータスの出し分け（カードで払われた申込は、Stripe の知らせで status が confirmed・paymentStatus が paid になる） */}
           {((p as any).status === 'paid' || ((p as any).paymentStatus === 'paid' && (p as any).stripeSessionId)) ? (
@@ -1804,7 +1818,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 w-fit">
               {(p as any).paymentMethod === 'konbini' ? 'コンビニ払い待ち' : 'お支払い待ち'}
             </span>
-          ) : isPayLinkEvent(currentEventForList) && (Number((p as any).price) || 0) > 0 ? (
+          ) : isPayLinkEvent(currentEventForList) && totalYen(p) > 0 ? (
             // 主催者の決済のリンク・振込で払っていただくイベント：届いたかは主催者が確かめて印を付ける
             (p as any).paymentStatus === 'paid' ? (
               <button onClick={() => handleTogglePaid(p, false)} title="押すと「未確認」に戻します"
@@ -1817,13 +1831,15 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                 未確認（押して支払い済みに）
               </button>
             )
+          ) : totalYen(p) === 0 ? (
+            <span className="text-[10px] text-slate-500">無料</span>
           ) : (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400 text-[10px] font-bold border border-orange-500/30 w-fit">
               当日現金
             </span>
           )}
           {/* 領収証（PDF の保存・メールで送る） */}
-          {(Number((p as any).price) || 0) > 0 && (
+          {totalYen(p) > 0 && (
             <button onClick={() => setReceiptTarget(p)} className="text-[10px] font-bold text-indigo-300 hover:text-white underline underline-offset-2 w-fit text-left">
               {(p as any).receiptNo ? `領収証 ${(p as any).receiptNo}${(p as any).receiptSentAt ? "・送信済み" : ""}` : "領収証を出す"}
             </button>
@@ -1907,17 +1923,16 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       <div className="flex flex-col items-end">
         <span className="text-[10px] text-slate-500 uppercase font-bold">売上予定（合計）</span>
         <span className="text-white font-black text-lg">
-          ¥{participants.reduce((sum, p) => sum + (Number((p as any).price) || 0), 0).toLocaleString()}
+          ¥{participants.reduce((sum, p) => sum + reservationMoney(currentEventForList, p).expected, 0).toLocaleString()}
         </span>
       </div>
 
       {/* 2. 受付済の徴収額 */}
       <div className="flex flex-col items-end border-l border-slate-700 pl-4 md:pl-6">
-        <span className="text-[10px] text-emerald-400 uppercase font-bold">{isPayLinkEvent(currentEventForList) ? "支払い済み" : "受付済（徴収額）"}</span>
+        <span className="text-[10px] text-emerald-400 uppercase font-bold">{isPayLinkEvent(currentEventForList) ? "支払い済み" : "受け取り済み"}</span>
         <span className="text-emerald-400 font-black text-lg">
           ¥{participants
-            .filter(p => isPayLinkEvent(currentEventForList) ? (p as any).paymentStatus === 'paid' : p.checkedIn)
-            .reduce((sum, p) => sum + (Number((p as any).price) || 0), 0)
+            .reduce((sum, p) => sum + reservationMoney(currentEventForList, p).collected, 0)
             .toLocaleString()}
         </span>
       </div>
@@ -1927,8 +1942,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         <span className="text-[10px] text-orange-400 uppercase font-bold">{isPayLinkEvent(currentEventForList) ? "支払い未確認" : "当日現金（未回収分）"}</span>
         <span className="text-orange-500 font-black text-lg">
           ¥{participants
-            .filter(p => (p as any).paymentStatus !== 'paid' && (isPayLinkEvent(currentEventForList) || !p.checkedIn))
-            .reduce((sum, p) => sum + (Number((p as any).price) || 0), 0)
+            .reduce((sum, p) => { const m = reservationMoney(currentEventForList, p); return sum + Math.max(0, m.expected - m.collected); }, 0)
             .toLocaleString()}
         </span>
       </div>
@@ -1939,11 +1953,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
           <span className="text-[10px] text-red-400 uppercase font-bold">キャンセル料</span>
           <span className="text-red-400 font-black text-lg">
             ¥{cancelledParticipants
-              .reduce((sum, p) => {
-                const price = Number((p as any).price) || 0;
-                const refund = Number(p.refundAmount) || 0;
-                return sum + (price - refund);
-              }, 0)
+              .reduce((sum, p) => sum + cancelFeeOf(p), 0)
               .toLocaleString()}
           </span>
         </div>
@@ -1957,10 +1967,9 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       <summary className="text-red-400 cursor-pointer hover:text-red-300 font-bold">キャンセル者 ({cancelledParticipants.length}名)</summary>
       <div className="mt-2 space-y-1 max-h-64 overflow-y-auto">
         {cancelledParticipants.map(p => {
-          const price = Number((p as any).price) || 0;
+          const price = ticketYen(p) + applyAddOnTotal(p); // 参加費＋申込のときに選んだ懇親会など
           const refund = Number(p.refundAmount) || 0;
-          const decided = !((p as any).stripeSessionId && (p as any).paymentStatus === 'paid'); // カードで払い済みで、返金をまだ決めていないものは、キャンセル料を出さない
-          const cancelFee = decided ? price - refund : 0;
+          const cancelFee = cancelFeeOf(p);
           return (
             <div key={p.id} className="flex justify-between items-center flex-wrap gap-2 text-slate-400 bg-slate-950 px-3 py-1.5 rounded">
               <span>{p.name} <span className="text-slate-600">({p.email})</span>{(p as any).cancelKind === 'sameday' && <span className="text-red-300 ml-2">当日キャンセル</span>}</span>
@@ -1968,10 +1977,10 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                 <RefundButtons eventId={currentEventForList.id} resId={p.id} paid={Number((p as any).paidAmount) || price} />
               )}
               <span className="flex gap-4">
-                {price > 0 && <span>参加費: ¥{price.toLocaleString()}</span>}
+                {price > 0 && <span>{applyAddOnTotal(p) > 0 ? "お支払い" : "参加費"}: ¥{price.toLocaleString()}</span>}
                 {refund > 0 && <span className="text-yellow-500">返金: ¥{refund.toLocaleString()}</span>}
                 {cancelFee > 0 && <span className="text-red-400 font-bold">キャンセル料: ¥{cancelFee.toLocaleString()}</span>}
-                {price === 0 && <span className="text-slate-600">無料</span>}
+                {price === 0 && refund === 0 && <span className="text-slate-600">無料</span>}
               </span>
             </div>
           );

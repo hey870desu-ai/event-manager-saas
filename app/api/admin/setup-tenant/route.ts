@@ -29,6 +29,10 @@ export async function POST(request: Request) {
     if (!tenantId || !name) {
       return NextResponse.json({ error: 'IDと名前が足りねぇぞい' }, { status: 400 });
     }
+    // Google の決まり（4〜20字・英字で始まる・英数字とハイフン）に合わない ID は、テナントを作る前に断る
+    if (typeof tenantId !== 'string' || !/^[a-z][a-z0-9-]{3,19}$/.test(tenantId)) {
+      return NextResponse.json({ error: 'URLに使う英字は、英字で始まる4〜20字にしてください' }, { status: 400 });
+    }
 
     // オーナーは運営者だけが任意指定可。一般のセルフ登録は必ず呼び出し元本人に固定
     // admin_users のIDは小文字にそろえる（ログインの ID トークンのメールは小文字・Firestore のルールもそれで探す）

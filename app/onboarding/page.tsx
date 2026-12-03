@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { auth, db } from "@/lib/firebase"; 
 import { onAuthStateChanged, isSignInWithEmailLink, signInWithEmailLink } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { ArrowRight, Loader2, CheckCircle2, HelpCircle } from "lucide-react";
+import { ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+
+// URL に使う ID（例 event-manager.app/t/ID/e/…）。会社名だけ入れれば自動で作る（2026-12-03 塙さん「組織IDで迷う」）
+//   Google の決まり：4〜20字・英字で始まる・英数字とハイフン
+const ID_RE = /^[a-z][a-z0-9-]{3,19}$/;
+const randomId = () => "kz" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+function autoId(name: string): string {
+  const slug = name.normalize("NFKC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 20).replace(/-+$/, "");
+  return ID_RE.test(slug) ? slug : randomId();
+}
 
 export default function OnboardingPage() {
   const [user, setUser] = useState<any>(null);
@@ -14,8 +23,9 @@ export default function OnboardingPage() {
   const router = useRouter();
 
   // フォーム入力
-  const [tenantId, setTenantId] = useState("");
+  const [tenantId, setTenantId] = useState(""); // 自分で決めたときだけ入る。空なら会社名から自動で作る
   const [name, setName] = useState("");
+  const [err, setErr] = useState("");
 
   // メールリンクからの認証完了 & ログイン確認
   useEffect(() => {
@@ -71,44 +81,29 @@ export default function OnboardingPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tenantId || !name || !user) return;
-    
-    setLoading(true);
+    if (!name.trim() || !user) return;
+    if (tenantId && !ID_RE.test(tenantId)) { setErr("URLに使う英字は、英字で始まる4〜20字にしてください。"); return; }
+    setLoading(true); setErr("");
     try {
-      // 1. ID重複チェック
-      const docRef = doc(db, "tenants", tenantId);
-      const snap = await getDoc(docRef);
-      if (snap.exists()) {
-        alert("このIDは既に使用されています 😢\n別のIDを試してください。");
-        setLoading(false);
-        return;
-      }
-
-      // 2. Firebase Auth テナント作成 + Firestore 保存 + 自分のオーナー登録を
-      //    すべてサーバー側(adminSDK)で一括実行する。
-      //    （新ルール下では未登録ユーザーのクライアント直書きが拒否されるため、サーバ完結が必須）
+      // テナントの作成と自分のオーナー登録は、サーバー（/api/admin/setup-tenant）でまとめて行う
       const idToken = await user.getIdToken();
-      const setupRes = await fetch('/api/admin/setup-tenant', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({ tenantId, name }), // ownerEmail はサーバ側でトークンの本人に固定
-      });
-      const setupData = await setupRes.json();
-      if (!setupRes.ok) {
-        throw new Error(setupData.error || "テナント作成に失敗しました");
+      // 自動で作った ID がもう使われていたら、作り直して3回まで試す
+      for (let i = 0; i < 3; i++) {
+        const id = tenantId || (i === 0 ? autoId(name) : randomId());
+        const res = await fetch('/api/admin/setup-tenant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+          body: JSON.stringify({ tenantId: id, name: name.trim() }), // ownerEmail はサーバ側でトークンの本人に固定
+        });
+        if (res.ok) { router.push("/admin"); return; }
+        if (res.status === 409 && !tenantId) continue;
+        if (res.status === 409) { setErr("このURLの英字は、ほかの方が使っています。別の英字にしてください。"); setLoading(false); return; }
+        throw new Error(((await res.json().catch(() => ({}))) as any).error || String(res.status));
       }
-
-      // 3. 管理画面へGo!
-      alert("登録完了！管理画面へ移動します 🚀");
-      router.push("/admin"); // ★ここも /admin に修正しました
-
+      throw new Error("id");
     } catch (error) {
       console.error(error);
-      alert("エラーが発生しました。もう一度お試しください。");
-    } finally {
+      setErr("うまくいきませんでした。もう一度お試しください。");
       setLoading(false);
     }
   };
@@ -153,29 +148,6 @@ export default function OnboardingPage() {
           </div>
 
           <form onSubmit={handleRegister} className="space-y-6">
-            {/* 組織ID */}
-            <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">組織ID</label>
-              <input
-                type="text"
-                value={tenantId}
-                onChange={handleIdChange}
-                placeholder="例: my-company"
-                className="w-full border border-slate-300 rounded-xl p-4 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none font-mono text-lg transition-all"
-                required
-              />
-              <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-100">
-                <p className="text-xs text-slate-500 leading-relaxed flex items-start gap-1.5">
-                  <HelpCircle size={14} className="text-indigo-400 flex-shrink-0 mt-0.5" />
-                  <span>
-                    イベントページのURLに使用されます。<br/>
-                    （例: event-manager.app/t/<strong className="text-indigo-600">{tenantId || "my-company"}</strong>/e/イベント名）<br/>
-                    半角英数・ハイフンのみ。後から変更できません。
-                  </span>
-                </p>
-              </div>
-            </div>
-
             {/* 組織名 */}
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1.5">会社名 / 組織名</label>
@@ -190,9 +162,30 @@ export default function OnboardingPage() {
               <p className="text-xs text-slate-400 mt-1.5 ml-1">イベントページやメールの送信者名に表示されます。後から変更も可能です。</p>
             </div>
 
+            {/* URL に使う英字（任意・ふだんは自動） */}
+            <details className="text-sm" open={!!tenantId}>
+              <summary className="cursor-pointer text-slate-500">URLに使う英字を自分で決める（任意）</summary>
+              <div className="mt-3">
+                <input
+                  type="text"
+                  value={tenantId}
+                  onChange={handleIdChange}
+                  placeholder="例: my-company"
+                  maxLength={20}
+                  className="w-full border border-slate-300 rounded-xl p-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none font-mono"
+                />
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  イベントのページのURLに入ります（event-manager.app/t/<strong className="text-indigo-600">{tenantId || "my-company"}</strong>/e/…）。<br/>
+                  英字で始まる4〜20字（英数字とハイフン）。あとから変えられません。空のままなら自動で決めます。
+                </p>
+              </div>
+            </details>
+
+            {err && <p className="text-sm text-red-600" role="alert">{err}</p>}
+
             <button
               type="submit"
-              disabled={loading || !tenantId || !name}
+              disabled={loading || !name.trim()}
               className="w-full bg-slate-900 hover:bg-indigo-600 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-slate-200 disabled:opacity-50 disabled:cursor-not-allowed group"
             >
               {loading ? <Loader2 className="animate-spin"/> : (

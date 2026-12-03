@@ -5,6 +5,8 @@ import { signInWithPopup, GoogleAuthProvider, sendSignInLinkToEmail } from "fire
 import { doc, getDoc } from "firebase/firestore"; 
 import { auth, db } from "@/lib/firebase"; 
 import { useRouter } from "next/navigation";
+import InAppBrowserNotice from "@/components/InAppBrowserNotice";
+import { inAppBrowser, InAppKind } from "@/lib/in-app-browser";
 import { ShieldCheck, Lock, Mail, Send, Loader2 } from "lucide-react";
 
 // ★SaaS化の第一歩：スーパー管理者の定義
@@ -47,7 +49,10 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [inApp, setInApp] = useState<InAppKind | null>(null);
   const handleLogin = async () => {
+    const k = inAppBrowser();
+    if (k) { setInApp(k); return; } // LINE などの中では Google が断る
     setLoading(true);
     setError("");
     try {
@@ -142,6 +147,7 @@ export default function LoginPage() {
               </>
             )}
           </button>
+          {inApp && <InAppBrowserNotice kind={inApp} hint="メールアドレスでのログインは、このままでもできます。" />}
           {mailSent ? (
   <div className="text-center p-4 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
     <p className="text-emerald-400 font-bold">メールを送ったぞい！</p>

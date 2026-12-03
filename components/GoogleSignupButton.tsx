@@ -8,12 +8,17 @@ import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { auth, db } from "@/lib/firebase";
+import InAppBrowserNotice from "@/components/InAppBrowserNotice";
+import { inAppBrowser, InAppKind } from "@/lib/in-app-browser";
 
 export default function GoogleSignupButton({ className = "" }: { className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [inApp, setInApp] = useState<InAppKind | null>(null);
   const go = async () => {
+    const k = inAppBrowser();
+    if (k) { setInApp(k); return; } // LINE などの中では Google が断るので、先にブラウザで開いてもらう
     setBusy(true); setErr("");
     try {
       const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
@@ -33,6 +38,7 @@ export default function GoogleSignupButton({ className = "" }: { className?: str
         {busy ? "Google を開いています…" : "Google で登録"}
       </button>
       {err && <p className="gerr" role="alert">{err}</p>}
+      {inApp && <InAppBrowserNotice kind={inApp} hint="「無料ではじめる」からメールアドレスで登録することもできます。" />}
     </>
   );
 }
