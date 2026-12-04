@@ -23,3 +23,20 @@ export function externalBrowserUrl(href: string): string {
     return href;
   }
 }
+
+// 外のブラウザで開き直す（2026-12-04 塙さん「開くを押しても開かない」＝LINE の中のページから openExternalBrowser=1 へ移っても外に出なかった）
+//   iPhone：x-safari-https://…（iOS 17 から。アプリの中のブラウザからも Safari を呼べる）
+//   Android：intent://…（Chrome を指定して開く）
+//   ほか：LINE の印を付けた URL へ
+export function openInExternalBrowser(href: string = typeof window !== "undefined" ? window.location.href : ""): void {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const url = externalBrowserUrl(href);
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1)) {
+    window.location.href = "x-safari-" + url;
+  } else if (/Android/i.test(ua)) {
+    const u = new URL(url);
+    window.location.href = `intent://${u.host}${u.pathname}${u.search}${u.hash}#Intent;scheme=${u.protocol.replace(":", "")};package=com.android.chrome;end`;
+  } else {
+    window.location.href = url;
+  }
+}

@@ -210,6 +210,7 @@ export default function AdminDashboard() {
   };
   // ▲ ここまで貼り付ける ▲
   const [orgName, setOrgName] = useState("絆太郎 Event Manager"); 
+  const [eventsReady, setEventsReady] = useState(false); // イベントを1回読み終えた（0件のときのおもてなしのカードを、読み込み中に出さないため）
   const [editingOrgName, setEditingOrgName] = useState(""); 
 
   const [legalCompanyName, setLegalCompanyName] = useState(""); // 正式な会社名
@@ -476,6 +477,7 @@ useEffect(() => {
       const d = s.docs.map(doc => ({ id: doc.id, ...doc.data() })) as EventData[];
       d.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       setEvents(d); 
+      setEventsReady(true);
     });
 
     // 2. 管理者一覧取得（同上）
@@ -1309,6 +1311,46 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         
         {/* グリッドをやめて、縦積みのリストにする (max-w-6xl で幅広に) */}
 <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* イベントが0件のときのおもてなし（すりガラスのカード・2026-12-04 塙さん「何もないところだから、最初のイベントを作るなどのおもてなしが欲しい」） */}
+          {eventsReady && events.length === 0 && !isSuperAdminMode && (
+            <div className="relative overflow-hidden rounded-[4px] px-0 sm:px-4 py-10 md:py-20">
+              <div aria-hidden className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_92%)]">
+                <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-cyan-300/80 blur-3xl" />
+                <div className="absolute left-1/3 -top-10 h-80 w-80 rounded-full bg-indigo-400/65 blur-3xl" />
+                <div className="absolute right-0 top-16 h-72 w-72 rounded-full bg-pink-400/60 blur-3xl" />
+                <div className="absolute right-1/4 bottom-0 h-60 w-60 rounded-full bg-amber-300/70 blur-3xl" />
+              </div>
+              <div className="relative mx-auto max-w-2xl rounded-[4px] border border-white/70 bg-white/45 backdrop-blur-2xl shadow-[0_30px_60px_-20px_rgba(50,50,93,0.35)] px-6 py-10 md:px-12 md:py-12 text-center">
+                <img src="/icon.webp" alt="" className="mx-auto h-14 w-14 rounded-full bg-white shadow-sm" />
+                <p className="mt-5 text-sm text-slate-600">ようこそ{orgName && orgName !== "絆太郎 Event Manager" ? `、${orgName} さん` : ""}</p>
+                <h3 className="mt-2 text-2xl md:text-3xl font-bold text-slate-900 tracking-tight text-balance [word-break:auto-phrase]">最初のイベントを作りましょう</h3>
+                <p className="mt-3 text-slate-600 leading-relaxed text-balance [word-break:auto-phrase]">タイトルと日時を入れるだけで、告知ページと申込フォームができあがります。</p>
+                <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-4 text-left">
+                  {[
+                    { n: "1", t: "イベントを作る", d: "デザインは15種から" },
+                    { n: "2", t: "URLを知らせる", d: "LINE やチラシのQRで" },
+                    { n: "3", t: "当日はQRで受付", d: "スマホのカメラで読む" },
+                  ].map((x) => (
+                    <div key={x.n} className="flex items-baseline gap-3 sm:block rounded-[4px] border border-white/80 bg-white/60 px-4 py-3 md:p-4">
+                      <div className="text-xs font-bold text-indigo-600">{x.n}</div>
+                      <div className="sm:mt-1 text-sm font-bold text-slate-900 whitespace-nowrap">{x.t}</div>
+                      <div className="sm:mt-0.5 text-xs text-slate-500">{x.d}</div>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  onClick={() => { setShowGuideTooltip(false); setSelectedEvent(null); setIsEventModalOpen(true); }}
+                  className="mt-8 inline-flex items-center justify-center gap-2 rounded-[4px] bg-slate-900 px-8 py-4 text-base font-bold text-white shadow-lg hover:bg-indigo-600 transition-colors"
+                >
+                  <Plus size={18} strokeWidth={3} /> 最初のイベントを作る
+                </button>
+                <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+                  <a href="/sample-event" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline underline-offset-4">申込ページの見本を見る</a>
+                  <a href="/guide" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline underline-offset-4">使い方を見る</a>
+                </div>
+              </div>
+            </div>
+          )}
           {filteredEvents.map((ev) => {
             const isPublished = ev.status === 'published';
             const isClosed = ev.status === 'closed';
