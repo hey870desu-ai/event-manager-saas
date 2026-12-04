@@ -765,7 +765,7 @@ useEffect(() => {
         </div>
         
         {/* 右側のステータス選択はそのまま */}
-        <div className="bg-slate-900/50 p-5 rounded-xl border border-slate-800">
+        <div data-guide="status" className="bg-slate-900/50 p-5 rounded-xl border border-slate-800">
            <label className="block text-xs text-slate-400 font-bold mb-2">公開ステータス</label>
            <select name="status" value={formData.status} onChange={handleChange} className={`w-full border border-slate-700 rounded-lg p-3 font-bold outline-none cursor-pointer transition-colors ${formData.status === 'published' ? 'bg-emerald-900/30 text-emerald-400 border-emerald-500/50' : 'bg-slate-950 text-slate-400'}`}>
              <option value="draft">下書き (準備中)</option>
@@ -794,7 +794,7 @@ useEffect(() => {
   </h3>
   <div className="space-y-6">
     {/* イベント名 */}
-    <div>
+    <div data-guide="name">
       <label className="block text-xs text-slate-500 mb-2">イベント名 <span className="text-red-500">*</span></label>
       <input required type="text" name="title" value={formData.title} onChange={handleChange} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-4 text-lg text-white focus:border-indigo-500 outline-none" placeholder="例: 定例セミナー"/>
     </div>
@@ -810,9 +810,9 @@ useEffect(() => {
 
     {/* 日時設定 */}
     {isScheduleLater(formData) ? (
-    <div className="text-sm text-slate-300 bg-indigo-500/10 border border-indigo-500/30 rounded-lg p-3">日程：{SCHEDULE_LATER_TEXT}</div>
+    <div data-guide="date" className="text-sm text-slate-300 bg-indigo-500/10 border border-indigo-500/30 rounded-lg p-3">日程：{SCHEDULE_LATER_TEXT}</div>
     ) : (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div data-guide="date" className="grid grid-cols-1 md:grid-cols-4 gap-6">
       <div>
   <label className="block text-xs text-slate-500 mb-2 flex justify-between items-center">
     <span>開催日 <span className="text-red-500">*</span></span>
@@ -858,7 +858,7 @@ useEffect(() => {
         <input type="text" name="capacity" value={formData.capacity} onChange={handleChange} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-white" />
       </div>
 
-      <div className="md:col-span-2"> {/* 横幅を広く使うために調整だっぺ */}
+      <div data-guide="fee" className="md:col-span-2"> {/* 横幅を広く使うために調整だっぺ */}
   <label className="block text-xs text-slate-500 mb-4 font-bold flex items-center gap-2">
     <CheckCircle size={14} className="text-indigo-400"/> チケット・参加費設定（複数設定可能）
   </label>
@@ -924,7 +924,7 @@ useEffect(() => {
 
 {/* 参加費の払い方（有料のチケットがあるときだけ） */}
 {tickets.some(t => t.price > 0) && (
-<div className="mt-6 md:col-span-2">
+<div data-guide="paymode" className="mt-6 md:col-span-2">
   <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
     <label className="text-sm font-bold text-slate-300 flex items-center gap-2">
       <CreditCard size={14} className="text-indigo-400"/> 参加費の払い方
@@ -1141,7 +1141,7 @@ useEffect(() => {
 </div>
 
       {/* ★★★ デザインテーマ設定 (3パターン) ★★★ */}
-      <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
+      <div data-guide="theme" className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
         <h3 className="text-white font-bold flex items-center gap-2 mb-6 text-lg">
           <Palette size={20} className="text-pink-400"/> デザインテーマ
         </h3>
@@ -1740,7 +1740,7 @@ useEffect(() => {
       {/* ================================================================= */}
       {/* 事前アンケート設定エリア */}
       {/* ================================================================= */}
-      <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800 mt-6">
+      <div data-guide="presurvey" className="bg-slate-900/30 p-6 rounded-xl border border-slate-800 mt-6">
         <h3 className="text-white font-bold flex items-center gap-2 mb-2 text-lg">
           <ClipboardList size={20} className="text-purple-400"/> 事前アンケート
         </h3>
@@ -1850,7 +1850,7 @@ useEffect(() => {
       {/* ================================================================= */}
       {/* 終了後アンケート設定エリア */}
       {/* ================================================================= */}
-      <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800 mt-6">
+      <div data-guide="postsurvey" className="bg-slate-900/30 p-6 rounded-xl border border-slate-800 mt-6">
         <h3 className="text-white font-bold flex items-center gap-2 mb-2 text-lg">
           <MessageSquare size={20} className="text-emerald-400"/> イベント終了後アンケート
         </h3>
@@ -1993,7 +1993,7 @@ useEffect(() => {
       </div>
 
       {/* 5. Zoom設定 */}
-      <div className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
+      <div data-guide="zoom" className="bg-slate-900/30 p-6 rounded-xl border border-slate-800">
         <h3 className="text-white font-bold flex items-center gap-2 mb-6 text-lg"><Video size={20} className="text-cyan-400"/> 参加形式・Zoom</h3>
         <div className="flex gap-8 mb-6 p-4 bg-slate-950 rounded-lg border border-slate-800">
           <label className="flex items-center gap-3 cursor-pointer"><input type="checkbox" name="hasOffline" checked={formData.hasOffline} onChange={handleCheckbox} className="w-5 h-5 rounded accent-indigo-500" /><span className="font-bold">会場参加あり</span></label>
@@ -2067,7 +2067,7 @@ useEffect(() => {
 
       <div className="flex justify-end gap-4 pt-6 border-t border-slate-800 sticky bottom-0 bg-[#0f111a]/95 p-4 backdrop-blur z-20 -mx-6 -mb-6">
         <button type="button" onClick={onSuccess} className="px-6 py-3 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium">キャンセル</button>
-        <button type="submit" disabled={loading || uploadingLecturer || uploadingOgp} className="px-10 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold hover:shadow-xl transition-all flex items-center gap-2">{loading ? <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"/> : <Save size={20} />} 保存する</button>
+        <button data-guide="save" type="submit" disabled={loading || uploadingLecturer || uploadingOgp} className="px-10 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold hover:shadow-xl transition-all flex items-center gap-2">{loading ? <div className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"/> : <Save size={20} />} 保存する</button>
       </div>
     </form>
   );

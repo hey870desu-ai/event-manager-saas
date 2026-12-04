@@ -19,6 +19,8 @@ import { isScheduleLater, SCHEDULE_LATER_SHORT } from "@/lib/event-schedule";
 import Link from "next/link"; // ★ Linkコンポーネントを追加
 import StripeConnectButton from "../../components/admin/StripeConnectButton";
 import CardPaymentSetup from "@/components/admin/CardPaymentSetup"; // 参加費の受け取り口座（Stripe の Express）
+import WelcomeTour from "@/components/admin/WelcomeTour"; // イベントが0件のときの紹介（2026-12-04）
+import CoachMarks, { EVENT_FORM_STEPS, AFTER_CREATE_STEPS, guideEnabled, setGuideEnabled } from "@/components/admin/CoachMarks"; // 「次はここ」のガイド（2026-12-04）
 import ReceiptDialog from "@/components/admin/ReceiptDialog"; // 参加者への領収証（PDF・メール）
 import { DeliveryLine, DeliveryDetail } from "@/components/admin/DeliveryStatus"; // 配信履歴の「相手に届いたか」
 import { where } from "firebase/firestore";
@@ -210,7 +212,30 @@ export default function AdminDashboard() {
   };
   // ▲ ここまで貼り付ける ▲
   const [orgName, setOrgName] = useState("絆太郎 Event Manager"); 
-  const [eventsReady, setEventsReady] = useState(false); // イベントを1回読み終えた（0件のときのおもてなしのカードを、読み込み中に出さないため）
+  const [eventsReady, setEventsReady] = useState(false);
+  // 「次はここ」のガイド（2026-12-04 塙さん）：作る画面で欄を順に案内 → 閉じたら、できたイベントの「URL」を案内
+  const [formGuide, setFormGuide] = useState(false);
+  const [openIds, setOpenIds] = useState<Set<string> | null>(null); // 新しく作る画面を開いたときにあったイベント（閉じたときに、できたイベントを見分ける）
+  const [cardGuideId, setCardGuideId] = useState<string | null>(null);
+  const [guideOn, setGuideOn] = useState(true);
+  useEffect(() => { setGuideOn(guideEnabled()); }, []);
+  const openNewEvent = () => {
+    setShowGuideTooltip(false);
+    setSelectedEvent(null);
+    setOpenIds(new Set(events.map((e) => e.id)));
+    setCardGuideId(null);
+    setFormGuide(guideEnabled());
+    setIsEventModalOpen(true);
+  };
+  const closeEventModal = () => {
+    setIsEventModalOpen(false);
+    setFormGuide(false);
+    if (openIds && guideEnabled()) {
+      const made = events.find((e) => !openIds.has(e.id));
+      if (made) setCardGuideId(made.id);
+    }
+    setOpenIds(null);
+  }; // イベントを1回読み終えた（0件のときのおもてなしのカードを、読み込み中に出さないため）
   const [editingOrgName, setEditingOrgName] = useState(""); 
 
   const [legalCompanyName, setLegalCompanyName] = useState(""); // 正式な会社名
@@ -1279,8 +1304,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       setIsUpgradeModalOpen(true);
       return;
     }
-    setSelectedEvent(null);
-    setIsEventModalOpen(true);
+    openNewEvent();
   }}
   className={`px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-400 hover:to-blue-400 text-white font-bold flex gap-2 shadow-lg shadow-cyan-500/20 transition-all active:scale-95 items-center ${showGuideTooltip ? 'ring-4 ring-cyan-300 ring-offset-2 animate-pulse' : ''}`}
 >
@@ -1313,43 +1337,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
 <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* イベントが0件のときのおもてなし（すりガラスのカード・2026-12-04 塙さん「何もないところだから、最初のイベントを作るなどのおもてなしが欲しい」） */}
           {eventsReady && events.length === 0 && !isSuperAdminMode && (
-            <div className="relative overflow-hidden rounded-[4px] px-0 sm:px-4 py-10 md:py-20">
-              <div aria-hidden className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_55%,transparent_92%)]">
-                <div className="absolute -left-16 top-0 h-72 w-72 rounded-full bg-cyan-300/80 blur-3xl" />
-                <div className="absolute left-1/3 -top-10 h-80 w-80 rounded-full bg-indigo-400/65 blur-3xl" />
-                <div className="absolute right-0 top-16 h-72 w-72 rounded-full bg-pink-400/60 blur-3xl" />
-                <div className="absolute right-1/4 bottom-0 h-60 w-60 rounded-full bg-amber-300/70 blur-3xl" />
-              </div>
-              <div className="relative mx-auto max-w-2xl rounded-[4px] border border-white/70 bg-white/45 backdrop-blur-2xl shadow-[0_30px_60px_-20px_rgba(50,50,93,0.35)] px-6 py-10 md:px-12 md:py-12 text-center">
-                <img src="/icon.webp" alt="" className="mx-auto h-14 w-14 rounded-full bg-white shadow-sm" />
-                <p className="mt-5 text-sm text-slate-600">ようこそ{orgName && orgName !== "絆太郎 Event Manager" ? `、${orgName} さん` : ""}</p>
-                <h3 className="mt-2 text-2xl md:text-3xl font-bold text-slate-900 tracking-tight text-balance [word-break:auto-phrase]">最初のイベントを作りましょう</h3>
-                <p className="mt-3 text-slate-600 leading-relaxed text-balance [word-break:auto-phrase]">タイトルと日時を入れるだけで、告知ページと申込フォームができあがります。</p>
-                <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-4 text-left">
-                  {[
-                    { n: "1", t: "イベントを作る", d: "デザインは15種から" },
-                    { n: "2", t: "URLを知らせる", d: "LINE やチラシのQRで" },
-                    { n: "3", t: "当日はQRで受付", d: "スマホのカメラで読む" },
-                  ].map((x) => (
-                    <div key={x.n} className="flex items-baseline gap-3 sm:block rounded-[4px] border border-white/80 bg-white/60 px-4 py-3 md:p-4">
-                      <div className="text-xs font-bold text-indigo-600">{x.n}</div>
-                      <div className="sm:mt-1 text-sm font-bold text-slate-900 whitespace-nowrap">{x.t}</div>
-                      <div className="sm:mt-0.5 text-xs text-slate-500">{x.d}</div>
-                    </div>
-                  ))}
-                </div>
-                <button
-                  onClick={() => { setShowGuideTooltip(false); setSelectedEvent(null); setIsEventModalOpen(true); }}
-                  className="mt-8 inline-flex items-center justify-center gap-2 rounded-[4px] bg-slate-900 px-8 py-4 text-base font-bold text-white shadow-lg hover:bg-indigo-600 transition-colors"
-                >
-                  <Plus size={18} strokeWidth={3} /> 最初のイベントを作る
-                </button>
-                <div className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
-                  <a href="/sample-event" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline underline-offset-4">申込ページの見本を見る</a>
-                  <a href="/guide" target="_blank" rel="noopener noreferrer" className="text-indigo-700 underline underline-offset-4">使い方を見る</a>
-                </div>
-              </div>
-            </div>
+            <WelcomeTour orgName={orgName} onCreate={openNewEvent} />
           )}
           {filteredEvents.map((ev) => {
             const isPublished = ev.status === 'published';
@@ -1556,6 +1544,8 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
   setCopiedId(ev.id);
   setTimeout(() => setCopiedId(null), 2000);
 }}
+                     data-guide={ev.id === cardGuideId ? "copy-url" : undefined}
+                     title="告知ページの URL をコピー"
                      className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-300 px-4 py-2.5 rounded-lg text-slate-600 transition-all border border-slate-300 shadow-sm font-bold text-xs" 
                    >
                        {copiedId===ev.id?<Check size={18} className="text-emerald-500"/>:<Share2 size={18}/>}
@@ -1605,11 +1595,13 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       {isEventModalOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-[#0f111a] border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto flex flex-col">
-             <div className="p-4 border-b border-slate-800 flex justify-between bg-[#0f111a] sticky top-0 z-10"><h2 className="text-xl font-bold text-white">イベント編集</h2><button onClick={()=>setIsEventModalOpen(false)}><X/></button></div>
-             <div className="p-6"><EventForm event={selectedEvent} onSuccess={()=>setIsEventModalOpen(false)}isFreePlan={isFreePlan}/></div>
+             <div className="p-4 border-b border-slate-800 flex justify-between bg-[#0f111a] sticky top-0 z-10"><h2 className="text-xl font-bold text-white">イベント編集</h2><div className="flex items-center gap-2"><button type="button" onClick={()=>setFormGuide(true)} className="rounded-[4px] border border-slate-600 px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-slate-800">ガイド</button><button onClick={closeEventModal} aria-label="閉じる"><X/></button></div></div>
+             <div className="p-6"><EventForm event={selectedEvent} onSuccess={closeEventModal} isFreePlan={isFreePlan}/></div>
           </div>
         </div>
       )}
+      {isEventModalOpen && formGuide && <CoachMarks steps={EVENT_FORM_STEPS} onClose={() => { setFormGuide(false); setGuideOn(guideEnabled()); }} />}
+      {!isEventModalOpen && cardGuideId && <CoachMarks steps={AFTER_CREATE_STEPS} onClose={() => { setCardGuideId(null); setGuideOn(guideEnabled()); }} />}
 
       {/* セミナーメール配信履歴 */}
       {mailQueueList.length > 0 && !isParticipantsOpen && (
@@ -2756,6 +2748,17 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
     >
       <Check size={18}/> 設定をすべて保存する
     </button>
+  </div>
+
+  {/* 入力画面のガイド（2026-12-04）：作る画面で「次はここ」と案内する。この端末に覚える */}
+  <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+    <label className="flex items-center justify-between gap-4 cursor-pointer">
+      <span>
+        <span className="block text-sm font-bold text-slate-900">入力画面のガイドを出す</span>
+        <span className="block text-[11px] text-slate-500 mt-0.5">イベントを作る画面で、入れる欄を順に案内します。作る画面の「ガイド」からも見られます。</span>
+      </span>
+      <input type="checkbox" checked={guideOn} onChange={(e) => { setGuideEnabled(e.target.checked); setGuideOn(e.target.checked); }} className="h-5 w-5 shrink-0 accent-indigo-600" />
+    </label>
   </div>
 
   {/* C. 決済連携設定 */}
