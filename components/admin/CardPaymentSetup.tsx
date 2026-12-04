@@ -90,7 +90,7 @@ export default function CardPaymentSetup({ tenantId, cardPayment, legalInfo }: {
       {missing.length > 0 && (
         <p className="text-amber-700 flex items-start gap-1.5 leading-relaxed">
           <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-          カードで受け取る前に、上の「特定商取引法」の欄（{missing.map(m => m.label).join("・")}）を入れてください。参加者から見える申込のページに載ります。
+          カードで受け取る前に、「会社の情報」の欄（{missing.map(m => m.label).join("・")}）を入れてください。参加者から見える申込のページに載ります。
         </p>
       )}
       <div className="flex flex-wrap gap-2">

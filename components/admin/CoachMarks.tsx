@@ -44,9 +44,11 @@ export default function CoachMarks({ steps, onClose, doneLabel = "わかった" 
     measure();
     const iv = setInterval(measure, 250); // スクロールや欄の開け閉めで位置が動くので、こまめに測り直す
     const on = () => measure();
+    // 画面の向きや幅が変わったら、欄をもう一度まん中へ（スマホを横にしたとき など）
+    const onResize = () => { find(cur)?.scrollIntoView({ block: "center" }); measure(); };
     window.addEventListener("scroll", on, true);
-    window.addEventListener("resize", on);
-    return () => { clearInterval(iv); window.removeEventListener("scroll", on, true); window.removeEventListener("resize", on); };
+    window.addEventListener("resize", onResize);
+    return () => { clearInterval(iv); window.removeEventListener("scroll", on, true); window.removeEventListener("resize", onResize); };
   }, [cur, measure]);
 
   useLayoutEffect(() => {
@@ -56,6 +58,7 @@ export default function CoachMarks({ steps, onClose, doneLabel = "わかった" 
     let top = rect.bottom + 14;
     if (top + th > vh - 8) top = rect.top - th - 14;
     if (top < 8) top = Math.min(vh - th - 8, Math.max(8, rect.top + 8));
+    top = Math.max(8, Math.min(top, vh - th - 8)); // 吹き出しは必ず画面の中に
     const left = Math.min(Math.max(8, rect.left), vw - tw - 8);
     setTipPos({ top, left });
   }, [rect, i]);

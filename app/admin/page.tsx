@@ -171,9 +171,11 @@ export default function AdminDashboard() {
   // Modals
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"org" | "legal" | "pay" | "staff" | "plan" | "guide">("org"); // 設定のどのメニューを開いているか
+  const [settingsDetail, setSettingsDetail] = useState(false); // スマホで中身を開いているか（PC は左右に並ぶので使わない）
   // Stripe の受け取り口座の登録から戻ったとき（?cardpay=）は、設定を開いて様子を確かめる（CardPaymentSetup が受け取る）
   useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cardpay")) setIsSettingsOpen(true);
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cardpay")) { setIsSettingsOpen(true); setSettingsTab("pay"); setSettingsDetail(true); }
   }, []);
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false);
   // 参加者・受付を画面いっぱいに（2026-12-01 問い合わせ「受付表を全画面にできない」）。選んだ形はこの端末で覚える
@@ -748,7 +750,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
       facebookUrl,
       updatedAt: serverTimestamp()
     });
-    alert("基本情報と特商法用データを保存したよ！\nこれでStripeの審査も怖くない！");
+    alert("保存しました。");
   } catch (e) { 
     alert("保存に失敗した..."); 
     console.error(e); 
@@ -2650,128 +2652,102 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
           onClose={() => setReceiptTarget(null)}
         />
       )}
-      {isSettingsOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-           <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-6 flex flex-col max-h-[90vh] shadow-2xl">
-             <div className="flex justify-between mb-4 border-b border-slate-200 pb-3">
-               <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2"><Settings size={22} className="text-indigo-500"/> 設定</h2>
-               <button onClick={()=>setIsSettingsOpen(false)} className="p-1 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"><X/></button>
-             </div>
-             <div className="space-y-6 overflow-y-auto pr-1">
+      {/* 設定（2026-12-04 塙さん「小さいので大きく・古いので新しくわかりやすく」）：左にメニュー・右に中身。スマホは一覧から開く。
+          見本：https://claude.ai/artifact/KEHu58JSLgU8D5AzCJZ269。入れる項目と保存（handleSaveTenantSettings）は前と同じ */}
+      {isSettingsOpen && (() => {
+        const legalMissing = [legalCompanyName, representative, legalPhone, legalEmail, legalAddress].filter(v => !String(v || "").trim()).length;
+        const cp = (currentTenantData as any)?.cardPayment;
+        const legacyCard = currentUserTenant === "caredesignworks" && !!(currentTenantData as any)?.stripeConnectId;
+        const staffCount = adminUsers.filter(u => isSuperAdminMode || u.tenantId === currentUserTenant).length;
+        const badge = (tone: "ok" | "warn" | "no", text: string) => (
+          <span className={`text-[11px] font-bold rounded-[4px] px-1.5 py-px border whitespace-nowrap ${tone === "ok" ? "text-emerald-700 bg-emerald-50 border-emerald-200" : tone === "warn" ? "text-amber-700 bg-amber-50 border-amber-300" : "text-slate-500 bg-slate-50 border-slate-200"}`}>{text}</span>
+        );
+        const menu: { key: typeof settingsTab; icon: any; t: string; d: string; b: any }[] = [
+          { key: "org", icon: Building2, t: "主催者の表示", d: "名前・SNS", b: editingOrgName.trim() ? badge("ok", "済み") : badge("warn", "まだ") },
+          { key: "legal", icon: Shield, t: "会社の情報", d: "特定商取引法の表示", b: legalMissing ? badge("warn", `あと${legalMissing}つ`) : badge("ok", "済み") },
+          { key: "pay", icon: CreditCard, t: "参加費の受け取り", d: "カード・コンビニ払い", b: legacyCard || cp?.ready ? badge("ok", "使えます") : cp ? badge("warn", "途中") : badge("no", "まだ") },
+          { key: "staff", icon: UserPlus, t: "スタッフ", d: "招待・一覧", b: badge("no", `${staffCount}人`) },
+          ...(!isSuperAdminMode ? [{ key: "plan" as const, icon: ListChecks, t: "プラン", d: "今のプラン・拠点", b: badge("no", isStandard ? "スタンダード" : "フリー") }] : []),
+          { key: "guide", icon: BookOpen, t: "ガイド", d: "入力画面の案内", b: guideOn ? badge("ok", "オン") : badge("no", "オフ") },
+        ];
+        const saveBar = (
+          <div className="sticky bottom-0 mt-auto -mx-4 md:-mx-7 px-4 md:px-7 pt-6 pb-4 bg-gradient-to-b from-white/0 via-white to-white flex justify-end">
+            <button onClick={handleSaveTenantSettings} className="inline-flex items-center gap-2 rounded-[4px] bg-indigo-600 hover:bg-indigo-700 px-6 py-2.5 text-sm font-bold text-white shadow-sm"><Check size={16}/> 保存する</button>
+          </div>
+        );
+        return (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-0 md:p-6 z-50">
+          <div className="bg-white w-full max-w-5xl h-full md:h-[min(720px,90vh)] md:rounded-md shadow-2xl grid grid-rows-[auto_minmax(0,1fr)] overflow-hidden">
+            <div className="flex items-center justify-between px-5 md:px-6 py-4 border-b border-slate-200">
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2"><Settings size={22} className="text-indigo-600"/> 設定</h2>
+              <button onClick={()=>{ setIsSettingsOpen(false); setSettingsDetail(false); }} aria-label="閉じる" className="p-1.5 hover:bg-slate-100 rounded-[4px] text-slate-500"><X size={20}/></button>
+            </div>
+            <div className="grid md:grid-cols-[260px_minmax(0,1fr)] min-h-0">
+              <nav className={`${settingsDetail ? "hidden md:block" : "block"} md:border-r border-slate-200 md:bg-slate-50 p-0 md:p-2.5 overflow-y-auto`}>
+                {menu.map(m => {
+                  const Icon = m.icon; const on = settingsTab === m.key;
+                  return (
+                    <button key={m.key} type="button" onClick={() => { setSettingsTab(m.key); setSettingsDetail(true); }}
+                      className={`w-full grid grid-cols-[22px_minmax(0,1fr)_auto] gap-2.5 items-center text-left px-5 md:px-3 py-3 border-b md:border-b-0 border-slate-100 md:rounded-[4px] ${on ? "md:bg-white md:shadow-[0_1px_2px_rgba(15,23,42,.08),0_0_0_1px_#e2e8f0]" : "md:hover:bg-slate-100"}`}>
+                      <Icon size={19} className={on ? "md:text-indigo-600 text-slate-500" : "text-slate-500"} />
+                      <span><span className="block text-sm font-bold text-slate-900">{m.t}</span><span className="block text-xs text-slate-500 mt-px">{m.d}</span></span>
+                      {m.b}
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className={`${settingsDetail ? "flex" : "hidden md:flex"} flex-col overflow-y-auto px-4 md:px-7 pt-4 md:pt-6`}>
+                <button type="button" onClick={() => setSettingsDetail(false)} className="md:hidden inline-flex items-center gap-1 text-sm text-indigo-600 mb-3 self-start"><ArrowRight size={14} className="rotate-180"/> 設定</button>
 
-               {/* 1. テナント・法人基本設定 */}
-<div className="space-y-6">
-{/* A. ブランド設定 */}
-  <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-      <Sparkles size={16} className="text-yellow-500"/> ブランド・SNS設定
-    </h3>
-    <p className="text-[10px] text-slate-500 mb-3">LPやメールの署名、SNSアイコンのリンク先に反映されます。</p>
+                {settingsTab === "org" && (<>
+                  <h3 className="text-[22px] font-bold text-slate-900">主催者の表示</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">告知ページ・申込のメール・お知らせの署名に出る名前です。</p>
+                  <div className="space-y-5">
+                    <div><label className="block text-[13px] font-bold text-slate-700 mb-1.5">主催者の名前</label><input type="text" value={editingOrgName} onChange={(e)=>setEditingOrgName(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="例：CARE DESIGN WORKS" /></div>
+                    <div>
+                      <label className="block text-[13px] font-bold text-slate-700 mb-1.5">SNS<span className="font-normal text-slate-500 text-xs ml-1">（任意・お知らせのメールの下にボタンで出ます）</span></label>
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 items-center"><span className="grid h-7 w-7 place-items-center rounded-[4px] bg-pink-500 text-white"><Instagram size={15}/></span><input type="text" value={instagramUrl} onChange={(e)=>setInstagramUrl(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="Instagram の URL" /></div>
+                        <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 items-center"><span className="grid h-7 w-7 place-items-center rounded-[4px] bg-green-500 text-white"><MessageCircle size={15}/></span><input type="text" value={lineUrl} onChange={(e)=>setLineUrl(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="LINE公式アカウントの URL" /></div>
+                        <div className="grid grid-cols-[28px_minmax(0,1fr)] gap-2 items-center"><span className="grid h-7 w-7 place-items-center rounded-[4px] bg-blue-600 text-white"><Facebook size={15}/></span><input type="text" value={facebookUrl} onChange={(e)=>setFacebookUrl(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="Facebook の URL" /></div>
+                      </div>
+                    </div>
+                  </div>
+                  {saveBar}
+                </>)}
 
-    <div className="space-y-4">
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase tracking-wider">主催者・表示名</label>
-        <input
-          type="text"
-          value={editingOrgName}
-          onChange={(e)=>setEditingOrgName(e.target.value)}
-          className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all"
-          placeholder="例：CARE DESIGN WORKS"
-        />
-      </div>
+                {settingsTab === "legal" && (<>
+                  <h3 className="text-[22px] font-bold text-slate-900">会社の情報</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">有料のイベントでは、この内容が「特定商取引法に基づく表示」のページに載ります。カードで受け取るときは、先にここを入れてください。</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+                    <div className="md:col-span-2"><label className="block text-[13px] font-bold text-slate-700 mb-1.5">正式な会社名・事業者名</label><input type="text" value={legalCompanyName} onChange={(e)=>setLegalCompanyName(e.target.value)} className={`w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none ${!legalCompanyName.trim() ? "!border-amber-400 !bg-amber-50" : ""}`} placeholder="例：株式会社〇〇" /></div>
+                    <div><label className="block text-[13px] font-bold text-slate-700 mb-1.5">代表者名</label><input type="text" value={representative} onChange={(e)=>setRepresentative(e.target.value)} className={`w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none ${!representative.trim() ? "!border-amber-400 !bg-amber-50" : ""}`} placeholder="例：山田 太郎" /></div>
+                    <div><label className="block text-[13px] font-bold text-slate-700 mb-1.5">電話番号</label><input type="text" value={legalPhone} onChange={(e)=>setLegalPhone(e.target.value)} className={`w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none ${!legalPhone.trim() ? "!border-amber-400 !bg-amber-50" : ""}`} placeholder="例：024-000-0000" /></div>
+                    <div className="md:col-span-2"><label className="block text-[13px] font-bold text-slate-700 mb-1.5">メールアドレス<span className="font-normal text-slate-500 text-xs ml-1">（表示のページに出ます）</span></label><input type="email" value={legalEmail} onChange={(e)=>setLegalEmail(e.target.value)} className={`w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none ${!legalEmail.trim() ? "!border-amber-400 !bg-amber-50" : ""}`} placeholder="info@example.com" /></div>
+                    <div className="md:col-span-2"><label className="block text-[13px] font-bold text-slate-700 mb-1.5">所在地</label><input type="text" value={legalAddress} onChange={(e)=>setLegalAddress(e.target.value)} className={`w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none ${!legalAddress.trim() ? "!border-amber-400 !bg-amber-50" : ""}`} placeholder="例：福島県郡山市〇〇町1-2-3" /></div>
+                    <div><label className="block text-[13px] font-bold text-slate-700 mb-1.5">ホームページ<span className="font-normal text-slate-500 text-xs ml-1">（任意）</span></label><input type="text" value={legalHomepage} onChange={(e)=>setLegalHomepage(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="https://" /></div>
+                    <div><label className="block text-[13px] font-bold text-slate-700 mb-1.5">インボイスの登録番号<span className="font-normal text-slate-500 text-xs ml-1">（任意・領収証に載ります）</span></label><input type="text" value={invoiceRegNo} onChange={(e)=>setInvoiceRegNo(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none font-mono" placeholder="T1234567890123" /></div>
+                    <div className="md:col-span-2"><label className="block text-[13px] font-bold text-slate-700 mb-1.5">プライバシーポリシーの URL<span className="font-normal text-slate-500 text-xs ml-1">（任意・空なら絆太郎の標準を使います）</span></label><input type="text" value={privacyPolicyUrl} onChange={(e)=>setPrivacyPolicyUrl(e.target.value)} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" placeholder="https://" /></div>
+                    <div className="md:col-span-2"><label className="block text-[13px] font-bold text-slate-700 mb-1.5">表示のページ</label>
+                      <div className="flex gap-2"><input readOnly value={`${typeof window !== "undefined" ? window.location.origin : ""}/${currentUserTenant}/legal`} className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2.5 text-[15px] text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none flex-1 !bg-slate-50 !text-slate-600 font-mono !text-[13px]" /><button type="button" onClick={() => window.open(`/${currentUserTenant}/legal`, '_blank')} className="shrink-0 rounded-[4px] border border-slate-300 bg-white px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">開く</button></div>
+                    </div>
+                  </div>
+                  {saveBar}
+                </>)}
 
-      <div className="space-y-2">
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase tracking-wider">SNS連携（広報誌メールに表示）</label>
-        <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 focus-within:border-pink-500 transition-all">
-          <Instagram size={14} className="text-pink-500" />
-          <input type="text" value={instagramUrl} onChange={(e)=>setInstagramUrl(e.target.value)} className="bg-transparent text-[10px] text-slate-900 outline-none flex-1 font-mono" placeholder="Instagram URL" />
-        </div>
-        <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 focus-within:border-green-500 transition-all">
-          <MessageCircle size={14} className="text-green-500" />
-          <input type="text" value={lineUrl} onChange={(e)=>setLineUrl(e.target.value)} className="bg-transparent text-[10px] text-slate-900 outline-none flex-1 font-mono" placeholder="LINE公式アカウント URL" />
-        </div>
-        <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200 focus-within:border-blue-500 transition-all">
-          <Facebook size={14} className="text-blue-500" />
-          <input type="text" value={facebookUrl} onChange={(e)=>setFacebookUrl(e.target.value)} className="bg-transparent text-[10px] text-slate-900 outline-none flex-1 font-mono" placeholder="Facebook URL" />
-        </div>
-      </div>
-    </div>
-  </div>
-
-  {/* B. 法人・特商法情報 */}
-  <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-      <Shield size={16} className="text-emerald-500"/> 法人・特商法情報（決済審査用）
-    </h3>
-    <p className="text-[10px] text-slate-500 mb-4">Stripeの審査や、自動生成される「特商法ページ」に使われる正式な情報です。</p>
-
-    <div className="space-y-3">
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">正式な会社名・事業者名</label>
-        <input type="text" value={legalCompanyName} onChange={(e)=>setLegalCompanyName(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="例：株式会社はなひろ" />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">代表者名</label>
-          <input type="text" value={representative} onChange={(e)=>setRepresentative(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="塙 浩之" />
-        </div>
-        <div>
-          <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">電話番号</label>
-          <input type="text" value={legalPhone} onChange={(e)=>setLegalPhone(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="0248-xx-xxxx" />
-        </div>
-      </div>
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">メールアドレス（特商法ページに表示）</label>
-        <input type="email" value={legalEmail} onChange={(e)=>setLegalEmail(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="info@example.com" />
-      </div>
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">所在地</label>
-        <input type="text" value={legalAddress} onChange={(e)=>setLegalAddress(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="福島県須賀川市..." />
-      </div>
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">ホームページURL</label>
-        <input type="text" value={legalHomepage} onChange={(e)=>setLegalHomepage(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="https://hana-hiro.com" />
-      </div>
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">インボイスの登録番号（お持ちの場合・任意）</label>
-        <input type="text" value={invoiceRegNo} onChange={(e)=>setInvoiceRegNo(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none font-mono" placeholder="T1234567890123（参加者への領収証に載ります）" />
-      </div>
-      <div>
-        <label className="text-[10px] text-slate-500 ml-1 font-bold uppercase">プライバシーポリシーURL（任意）</label>
-        <input type="text" value={privacyPolicyUrl} onChange={(e)=>setPrivacyPolicyUrl(e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 text-sm focus:border-indigo-500 outline-none" placeholder="https://example.com/privacy（未入力の場合はデフォルトが使用されます）" />
-      </div>
-    </div>
-
-    <button
-      onClick={handleSaveTenantSettings}
-      className="w-full mt-6 bg-slate-900 hover:bg-indigo-600 text-white py-3 rounded-xl font-bold text-sm shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
-    >
-      <Check size={18}/> 設定をすべて保存する
-    </button>
-  </div>
-
-  {/* 入力画面のガイド（2026-12-04）：作る画面で「次はここ」と案内する。この端末に覚える */}
-  <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
-    <label className="flex items-center justify-between gap-4 cursor-pointer">
-      <span>
-        <span className="block text-sm font-bold text-slate-900">入力画面のガイドを出す</span>
-        <span className="block text-[11px] text-slate-500 mt-0.5">イベントを作る画面で、入れる欄を順に案内します。作る画面の「ガイド」からも見られます。</span>
-      </span>
-      <input type="checkbox" checked={guideOn} onChange={(e) => { setGuideEnabled(e.target.checked); setGuideOn(e.target.checked); }} className="h-5 w-5 shrink-0 accent-indigo-600" />
-    </label>
-  </div>
-
-  {/* C. 決済連携設定 */}
-  <div className="bg-indigo-50 p-5 rounded-2xl border border-indigo-200">
-    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-      <CreditCard size={16} className="text-indigo-500"/> 有料イベントの決済設定
-    </h3>
-    <p className="text-[10px] text-slate-500 mb-4">
-      参加費は、当日に会場で・申込のあとに事前に（お使いの決済のリンク・振込）・申込のときにカードで（受け取り口座の登録が要ります）から、イベントごとに選べます。払い方は、イベントの編集の「参加費の払い方」で選びます。<br />
-      <Link href="/admin/guide/payments" className="text-indigo-600 font-bold underline underline-offset-2">参加費の受け取り方（くわしい使い方）</Link>
-    </p>
-    {/* カード払い（2026-11-03〜）：参加費は運営の Stripe で受け取り、会社ごとの受け取り口座（Stripe の Express）へ送る。
-        塙さんの会社（caredesignworks）だけは前からの形（運営の Stripe に直接入る）なので、前の連携の表示のまま */}
+                {settingsTab === "pay" && (<div className="pb-6">
+                  <h3 className="text-[22px] font-bold text-slate-900">参加費の受け取り</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">払い方はイベントごとに選べます。カード・コンビニで受け取るときだけ、口座の登録が要ります。</p>
+                  {!legacyCard && !cp?.ready && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+                      {["下のボタンから Stripe（決済の会社）の画面へ進み、口座と本人確認を入れる", "登録がすむと「使えます」に変わる", "イベントの「参加費の払い方」で「申込のときに、カードで」を選ぶ"].map((t, k) => (
+                        <div key={k} className="rounded-[4px] border border-slate-200 bg-slate-50 p-3"><b className="block text-[13px] text-indigo-600 mb-1">{k + 1}</b><span className="text-[13px] leading-relaxed text-slate-700">{t}</span></div>
+                      ))}
+                    </div>
+                  )}
+                  {!legacyCard && legalMissing > 0 && (
+                    <div className="mb-4 rounded-[4px] border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">先に「会社の情報」を入れてください（あと{legalMissing}つ）。<button type="button" onClick={() => setSettingsTab("legal")} className="font-bold underline underline-offset-2">会社の情報へ</button></div>
+                  )}
     {currentUserTenant === "caredesignworks" && (currentTenantData as any)?.stripeConnectId ? (
       <StripeConnectButton
         tenantId={currentUserTenant}
@@ -2792,34 +2768,18 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
         legalInfo={{ companyName: legalCompanyName, representative: representative, address: legalAddress, phone: legalPhone, email: legalEmail }}
       />
     )}
-  </div>
-</div>
+                  <div className="mt-4 rounded-[4px] border border-slate-200 p-4">
+                    <p className="text-[15px] font-bold text-slate-900">当日、会場で／申込のあと、事前に</p>
+                    <p className="mt-1 text-sm text-slate-600 leading-relaxed">登録はいりません。イベントの「参加費の払い方」で選びます。事前に払っていただくときは、お使いの決済のリンクや振込先を入れます。</p>
+                    <Link href="/admin/guide/payments" className="mt-2 inline-block text-sm font-bold text-indigo-600 underline underline-offset-2">参加費の受け取り方（くわしい使い方）</Link>
+                  </div>
+                </div>)}
 
-{/* 特商法ページURL */}
-<div className="mt-4 pt-4 border-t border-slate-200">
-  <p className="text-[10px] text-slate-500 mb-2 font-bold uppercase">特商法ページURL</p>
-  <div className="flex gap-2">
-    <input
-      readOnly
-      value={`${window.location.origin}/${currentUserTenant}/legal`}
-      className="flex-1 bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[10px] text-slate-600 font-mono"
-    />
-    <button
-      onClick={() => window.open(`/${currentUserTenant}/legal`, '_blank')}
-      className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] px-3 py-1 rounded font-bold transition-all"
-    >
-      ページを確認
-    </button>
-  </div>
-</div>
-
-{/* 2. スタッフ招待 */}
-               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                 <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                    <UserPlus size={16} className="text-indigo-500"/> スタッフ・管理者招待
-                 </h3>
-                 
-                 {/* プラン制限を撤廃し、常に適切なフォームを表示します */}
+                {settingsTab === "staff" && (<div className="pb-6">
+                  <h3 className="text-[22px] font-bold text-slate-900">スタッフ</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">一緒に管理画面を使う人を招待します。招待のメールが届きます。</p>
+                  <div className="rounded-[4px] border border-slate-200 p-4 mb-5">
+                    <p className="text-[15px] font-bold text-slate-900 mb-3">スタッフを招待する</p>
                  {isSuperAdminMode ? (
                     // スーパー管理者の場合：全テナントから選べる
                     <form onSubmit={handleAddAdmin} className="space-y-2">
@@ -2827,14 +2787,14 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                       <input 
                         value={newAdminEmail} 
                         onChange={e=>setNewAdminEmail(e.target.value)} 
-                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" 
+                        className="w-full bg-slate-950 border border-slate-700 rounded-[4px] px-3 py-2 text-white" 
                         placeholder="追加するメールアドレス" 
                         required 
                       />
                       <select 
                          value={`${newAdminTenantId}::${newAdminBranch}`} 
                          onChange={handleAdminBranchChange} 
-                         className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                         className="w-full bg-slate-950 border border-slate-700 rounded-[4px] px-3 py-2 text-white"
                        >
                         <option value="::">（所属を選択してください）</option>
                         {tenantList.map((tenant) => (
@@ -2846,7 +2806,7 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
                         ))}
                       </select>
                       <div className="flex justify-end">
-                        <button className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-bold text-sm">
+                        <button className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-[4px] font-bold text-sm">
                           権限付与して招待
                         </button>
                       </div>
@@ -2858,21 +2818,21 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
   <input 
     value={newAdminName} 
     onChange={e=>setNewAdminName(e.target.value)} 
-    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
+    className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
     placeholder="スタッフのお名前（例：塙 太郎）"
     required
   />
   <input
     value={newAdminEmail}
     onChange={e=>setNewAdminEmail(e.target.value)}
-    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
+    className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
     placeholder="招待するスタッフのメールアドレス"
     required
   />
   <select
     value={newAdminBranch}
     onChange={e=>setNewAdminBranch(e.target.value)}
-    className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
+    className="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2 text-slate-900 focus:border-indigo-500 outline-none"
   >
     <option value="">（所属部門・教室を選択）</option>
     {tenantList.find(t => t.id === currentUserTenant)?.branches?.map((b: any) => (
@@ -2882,72 +2842,54 @@ const handleInviteStaff = async (e: React.FormEvent, rawEmail: string, targetNam
   <div className="flex justify-end">
     <button 
       disabled={inviting}
-      className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg font-bold text-sm shadow-lg shadow-indigo-500/20 disabled:opacity-50"
+      className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-[4px] font-bold text-sm disabled:opacity-50"
     >
       {inviting ? "送信中..." : "スタッフを招待する"}
     </button>
   </div>
 </form>
                  )}
-               </div>
+                  </div>
+                  <table className="w-full text-sm border-collapse">
+                    <thead><tr className="bg-slate-50 text-xs text-slate-500"><th className="text-left font-bold px-3 py-2 border-b border-slate-200">メールアドレス</th><th className="text-left font-bold px-3 py-2 border-b border-slate-200 hidden sm:table-cell">所属</th><th className="border-b border-slate-200 w-10"></th></tr></thead>
+                    <tbody>
+                      {adminUsers.filter(u => isSuperAdminMode || u.tenantId === currentUserTenant).map(u => (
+                        <tr key={u.email}>
+                          <td className="px-3 py-2.5 border-b border-slate-100 text-slate-900 break-all">{u.email}{u.role === 'owner' && <span className="block text-xs text-indigo-600">オーナー</span>}<span className="block sm:hidden text-xs text-slate-500">{formatBranchName(safeStr(u.branchId))}</span>{!isCountedAdmin(u.email) && <span className="block text-xs text-slate-500">運営のアカウント（人数に数えません）</span>}</td>
+                          <td className="px-3 py-2.5 border-b border-slate-100 text-slate-600 hidden sm:table-cell">{formatBranchName(safeStr(u.branchId))}</td>
+                          <td className="px-3 py-2.5 border-b border-slate-100 text-right">{(isSuperAdminMode || (u.email !== user?.email && u.role !== 'owner')) && (<button onClick={()=>handleRemoveAdmin(u.email)} aria-label="外す" className="text-slate-400 hover:text-red-500"><Trash2 size={16}/></button>)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>)}
 
-               {/* 3. 管理者リスト表示（自分のテナントの仲間だけ見える） */}
-               <div>
-                 <h3 className="text-sm font-bold text-slate-700 mb-2">登録済みスタッフ一覧</h3>
-                 <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                   {adminUsers
-                     .filter(u => isSuperAdminMode || u.tenantId === currentUserTenant)
-                     .map(u=>(
-                      <div key={u.email} className="flex justify-between items-center p-3 bg-white rounded-lg border border-slate-200">
-                        <div><div className="text-sm text-slate-900">{u.email}</div><div className="text-xs text-indigo-500">{formatBranchName(safeStr(u.branchId))}</div>{!isCountedAdmin(u.email) && <div className="text-xs text-slate-500">運営のアカウントです（管理の人の数に入れません）</div>}</div>
-                        {(isSuperAdminMode || (u.email !== user?.email && u.role !== 'owner')) && ( 
-                          <button onClick={()=>handleRemoveAdmin(u.email)} className="text-slate-500 hover:text-red-400"><Trash2 size={16}/></button> 
-                        )}
-                      </div>
-                   ))}
-                 </div>
-               </div>
+                {settingsTab === "plan" && !isSuperAdminMode && (<div className="pb-6">
+                  <h3 className="text-[22px] font-bold text-slate-900">プラン</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">今のプランと拠点です。</p>
+                  <div className="grid grid-cols-[110px_minmax(0,1fr)] md:grid-cols-[140px_minmax(0,1fr)] border-t border-slate-200 text-sm">
+                    <div className="py-3 px-1 border-b border-slate-200 text-slate-500">プラン</div><div className="py-3 px-1 border-b border-slate-200 font-bold text-slate-900">{isStandard ? "スタンダード" : "フリー（イベント1件まで）"}</div>
+                    <div className="py-3 px-1 border-b border-slate-200 text-slate-500">管理の人</div><div className="py-3 px-1 border-b border-slate-200 text-slate-900">{myMemberCount}人{currentTenantData?.plan?.toLowerCase() === 'standard' && <span className="block text-xs text-slate-500">{INCLUDED_ADMINS}人まで込み・{INCLUDED_ADMINS + 1}人目から1人 月{withTax(EXTRA_ADMIN_PRICE).toLocaleString()}円（税込）</span>}</div>
+                    <div className="py-3 px-1 border-b border-slate-200 text-slate-500">拠点</div><div className="py-3 px-1 border-b border-slate-200 text-slate-900">{(tenantList.find(t=>t.id===currentUserTenant)?.branches || []).filter((b:any) => typeof b === 'string').map((b:any) => { const tt = tenantList.find(t => t.id === currentUserTenant) as any; return b === "本部" && tt ? (tt.orgName || tt.name || b) : b; }).join("・") || "本部"}</div>
+                  </div>
+                  {!isStandard && <button type="button" onClick={() => { setIsSettingsOpen(false); setIsUpgradeModalOpen(true); }} className="mt-5 rounded-[4px] bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-sm font-bold text-white">プランを見る</button>}
+                  <p className="mt-4 text-sm text-slate-500">拠点（教室）の追加は、本部へお問い合わせください。</p>
+                </div>)}
 
-               {/* 4. 拠点・プラン情報（ユーザーは見るだけ） */}
-               {!isSuperAdminMode && (
-                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 mt-4">
-                    <h3 className="text-xs font-bold text-slate-500 mb-2 uppercase">現在のプラン・拠点</h3>
-                    <div className="text-sm text-slate-900 mb-2">
-                      プラン: <span className="font-bold text-indigo-600 uppercase">{tenantList.find(t=>t.id===currentUserTenant)?.plan || "Free"}</span>
-                    </div>
-                    <div className="text-xs text-slate-600 mb-2">
-                      管理の人: {myMemberCount}人
-                      {currentTenantData?.plan?.toLowerCase() === 'standard' && `（${INCLUDED_ADMINS}人まで込み・${INCLUDED_ADMINS + 1}人目から1人 月${withTax(EXTRA_ADMIN_PRICE).toLocaleString()}円 税込）`}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {tenantList.find(t=>t.id===currentUserTenant)?.branches?.map((b:any) => {
-  const targetTenant = tenantList.find(t => t.id === currentUserTenant);
-  
-  // ★ここを修正！ (targetTenant as any) をつけました
-  const displayName = (b === "本部" && targetTenant) 
-      ? ((targetTenant as any).orgName || targetTenant.name || b) 
-      : b;
-
-  return (
-    typeof b === 'string' && (
-      <span key={b} className="text-xs bg-white px-2 py-1 rounded border border-slate-200 text-slate-700">
-        {displayName}
-      </span>
-    )
-  );
-})}
-
-                    </div>
-                    <p className="text-[10px] text-slate-500 mt-3 pt-2 border-t border-slate-200">
-                      ※拠点（教室）の追加やプラン変更をご希望の場合は、本部へお問い合わせください。
-                    </p>
-                 </div>
-               )}
-
-             </div>
-           </div>
+                {settingsTab === "guide" && (<div className="pb-6">
+                  <h3 className="text-[22px] font-bold text-slate-900">ガイド</h3>
+                  <p className="mt-1.5 mb-5 text-sm text-slate-600 leading-relaxed">この端末に覚えます。</p>
+                  <label className="flex items-center justify-between gap-4 cursor-pointer rounded-[4px] border border-slate-200 p-4">
+                    <span><span className="block text-[15px] font-bold text-slate-900">入力画面のガイドを出す</span><span className="block text-[13px] text-slate-500 mt-0.5">イベントを作る画面で、入れる欄を順に案内します。作る画面の「ガイド」からも見られます。</span></span>
+                    <input type="checkbox" checked={guideOn} onChange={(e) => { setGuideEnabled(e.target.checked); setGuideOn(e.target.checked); }} className="h-5 w-5 shrink-0 accent-indigo-600" />
+                  </label>
+                </div>)}
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+        );
+      })()}
         {/* ★★★ 絆太郎：おもてなしウェルカムモーダル（完全版） ★★★ */}
       {isWelcomeModalOpen && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
